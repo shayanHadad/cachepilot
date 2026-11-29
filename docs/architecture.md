@@ -1918,3 +1918,138 @@ difference between the conditions was not tested.
 > 8 of 8 in both, so the lead over the best simple rule is about half of
 > what Experiment 3 reported against the 1-minute rule, and it is not
 > larger under bursts. The lead over LRU and LFU is unchanged.
+
+> **Update:** the burst hypothesis is no longer the central claim of the
+> project; see "Project Scope: Response Time of MongoDB Reads". Wording
+> above that calls it central describes the state when the study was run.
+
+---
+
+## Project Scope: Response Time of MongoDB Reads
+
+### Problem
+
+The topic of the project is improving MongoDB response time with
+intelligent caches based on machine learning. The work had drifted toward
+a narrower claim, that the model adapts better to viral bursts, which was
+a planned extension and not the topic. The evidence so far was almost
+entirely hit rate; response time had not been measured on the running
+service.
+
+### Decision
+
+- The primary metric is response time (mean, p95 and p99), measured on the
+  running service. Hit rate is a supporting metric: a hit only matters
+  because it replaces a slower read.
+- The comparison set is no cache (`none`), LRU, LFU, the ML admission
+  policy and, as the strongest cheap baseline, a simple frequency rule.
+- Bursts stay an optional workload (`--enable-burst`) and a sensitivity
+  analysis. Deeper research on viral traffic is a separate project that
+  continues on the branch `viral-research`; the state before this change is
+  tagged `pre-refocus`. Experiments 3 to 5 remain valid as hit-rate
+  evidence.
+
+### Why
+
+Response time is what a user of the database sees, and a policy can win on
+hit rate and lose on latency: the admission decision costs time on every
+miss.
+
+### Status of the claims
+
+- Hit rate above LRU and LFU: supported by simulation on independent seeds
+  (about 11 to 12 and 2.7 to 3.1 points, Experiments 3 and 5) and by the
+  comparison with real runs (Experiment 4).
+- Lead over the best simple rule: about 0.6 to 0.7 points (Experiment 5).
+- Response time: not yet measured. A pilot and a derived estimate are in
+  "A No-Cache Policy and Per-Request MongoDB Read and Decision Times".
+
+### Trade-offs / Limitations
+
+- The burst code, the burst metrics work and the viral-traffic questions
+  are not part of the scope of this project's conclusions.
+- Entries written before this change that call the burst hypothesis
+  central are left as they are and carry an update note.
+
+---
+
+## A No-Cache Policy and Per-Request MongoDB Read and Decision Times
+
+### Problem
+
+To say that a cache improves response time there has to be a baseline that
+always reads MongoDB, and the log could not separate the cost of the
+MongoDB read from the cost of the admission decision.
+
+### Decision
+
+- Policy `none`: a cache that stores nothing (`cache.NewNop`), selected like
+  the other policies (`CACHEPILOT_CACHE_POLICY=none`). Its source in the log
+  is `none`.
+- Two new log fields: `fetch_ms` (the MongoDB read) and `decision_ms` (the
+  wait for the admission decision, including the wait for the timeout when
+  the call falls back). Both are 0 for a hit, and `decision_ms` is 0 for the
+  policies without a decider. Logs recorded before this change lack the
+  fields and must be read as unknown, not as zero.
+- The workload generator has an optional `--keep-alive` flag that sends all
+  requests over one HTTP session. It is off by default so earlier runs stay
+  comparable, and it does not change the request plan.
+
+### Why
+
+A measured baseline is better than taking the latency of LRU misses as an
+approximation. Separate timings make the break-even point between the
+decision cost and the saved reads computable from measured parts.
+
+### Pilot measurements
+
+These come from short throwaway runs (one seed; 1,000 requests with
+`none` and two runs of 2,000 requests with `lru`, 100 requests per second,
+5,000 posts, Zipf 0.9), so they are not logged as experiments:
+
+- `none`, after the first 100 requests: `fetch_ms` mean 1.081 ms (p50 1.11,
+  p95 1.40, p99 1.55); server-side latency mean 1.121 ms; client latency
+  avg/p50/p95/p99 5.67 / 6.12 / 7.28 / 8.32 ms. About 4.5 ms of the client
+  time is therefore outside the service (HTTP and the Python client; not
+  decomposed further).
+- `lru`, without and with `--keep-alive`: client latency avg 5.24 and 4.40
+  ms (p95 7.28 and 5.68). The hit rates were 0.420 and 0.443 and the mean
+  server latency 0.675 and 0.631 ms, so the lower client time comes from the
+  persistent connection and not from more hits. The run with the persistent
+  connection did not show the extra delay of about 40 ms that a server
+  writing headers and body in separate segments produced in a local test.
+
+### Derived estimate (not a measurement)
+
+If the read takes T ms, a hit costs about 0.06 ms (from the `lru` pilot) and
+a miss costs T + 0.04, the ML policy adds a decision cost D to every miss.
+Taking D = 2.2 ms (an estimate from the earlier smoke test, where model-decided
+misses had a median of 3.36 ms; not yet measured with `decision_ms`) and the
+hit rates after warm-up from Experiment 3 on stationary traffic (LRU 43.03%,
+LFU 52.26%, 1-minute rule 53.63%, model 54.96%), the model is faster than:
+
+| baseline                                                               | when the MongoDB read takes more than |
+| ---------------------------------------------------------------------- | ------------------------------------- |
+| no cache                                                               | about 1.8 ms                          |
+| LRU                                                                    | about 8.3 ms                          |
+| LFU                                                                    | about 37 ms                           |
+| a frequency rule decided inside the Go process (decision cost about 0) | about 75 ms                           |
+
+With the bursty hit rates the figures are about 1.7, 8.5, 30 and 65 ms. The
+local MongoDB measured above takes about 1.1 ms, so on it the model would
+be slower than all four; a rule decided in-process would be faster than the
+model unless the database is very slow. These are consequences of the
+assumed D and of the measured hit rates, and they are replaced by
+measurement once `decision_ms` is available for the model.
+
+### Trade-offs / Limitations
+
+- The pilots are small, on a local database and a sequential client.
+- The generator sends one request at a time at 100 per second, an interval
+  of 10 ms, while the client latency is already 4.4 to 5.9 ms. Emulating a
+  slower database by adding a fixed delay to the read would push requests
+  past the interval, the achieved rate would fall, and the ML features
+  (counts per real-time window) would change with it. A concurrent
+  generator keeps the rate, but then several misses for the same key can be
+  in flight at once and the hit/miss sequence no longer equals the
+  sequential simulation. Emulation is therefore deferred.

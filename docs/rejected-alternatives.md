@@ -577,3 +577,55 @@ change.
 **Revisit if:** The evaluation needs the real latency or real hit rate of
 a rule, or the 10-second rule becomes the main competitor of the model
 and has to be measured on the running system.
+
+> **Update (2026-11-28):** the revisit condition has been reached. Response
+> time is now the primary metric, and a rule decided inside the Go process
+> has a decision cost close to zero, which the derived estimate in "A
+> No-Cache Policy and Per-Request MongoDB Read and Decision Times" shows
+> matters a great deal against a model call. A rule policy in the Go
+> service is therefore proposed so that its latency can be measured; the
+> decision is not yet implemented.
+
+---
+
+## Approximating the No-Cache Baseline With LRU Misses
+
+**Date:** 2026-11-28
+
+**Rejected alternative:** Taking the latency of misses under the `lru`
+policy as the latency without a cache.
+
+**Why it was considered:** It needs no code change.
+
+**Why it was rejected:** A miss under LRU includes cache bookkeeping, and
+the claim that a cache improves response time needs a measured baseline.
+The `none` policy is a small change (a cache that stores nothing, one case
+in the manager and a configuration value); in a pilot its server-side
+latency averaged 1.12 ms.
+
+**Revisit if:** The `none` policy is ever removed or changes the code path
+of a miss, which would make it a poorer baseline.
+
+---
+
+## Emulating Database Latency in the Sequential Generator
+
+**Date:** 2026-11-28
+
+**Rejected alternative:** Adding a fixed delay to MongoDB reads and keeping
+the sequential generator, to measure a slower database.
+
+**Why it was considered:** It is the simplest way to control the cost of a
+read.
+
+**Why it was rejected:** The generator sends one request at a time at 100
+per second (an interval of 10 ms) while the client latency is already 4.4
+to 5.9 ms, so a few milliseconds of extra delay on misses push requests past
+the interval, the achieved rate falls, and the ML features, which count
+requests per real-time window, change with it. A concurrent generator keeps
+the rate but lets several misses for one key be in flight, so the hit/miss
+sequence no longer equals the sequential simulation.
+
+**Revisit if:** A concurrent open-loop generator is built and its effect on
+the hit rate is measured, or a real slower database (a separate machine or a
+network delay) becomes available.
