@@ -586,6 +586,11 @@ and has to be measured on the running system.
 > service is therefore proposed so that its latency can be measured; the
 > decision is not yet implemented.
 
+> **Update:** implemented as the policy `rule`, decided inside the Go
+> process (see "The Frequency Rule Policy and the Slow Warm-Up of Admission
+> Policies"). The rejected alternative, a tunable decision mode in the ML
+> service, is still not used.
+
 ---
 
 ## Approximating the No-Cache Baseline With LRU Misses

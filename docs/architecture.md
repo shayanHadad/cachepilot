@@ -2053,3 +2053,75 @@ measurement once `decision_ms` is available for the model.
   generator keeps the rate, but then several misses for the same key can be
   in flight at once and the hit/miss sequence no longer equals the
   sequential simulation. Emulation is therefore deferred.
+
+---
+
+## The Frequency Rule Policy and the Slow Warm-Up of Admission Policies
+
+### Problem
+
+For response time the model's decision is paid on every miss (an estimated
+2.2 ms per call, not yet measured with `decision_ms`), while its hit-rate
+lead over a simple frequency rule is small. To measure the strongest cheap
+baseline on the running service, the rule has to be decided inside the Go
+process, with no call to the ML service.
+
+### Decision
+
+- Policy `rule`: admit a missed key when it was requested at least
+  `cache.rule_min_frequency` times in the last minute (default 6, the `k` of
+  Experiments 3 to 5; environment variable
+  `CACHEPILOT_CACHE_RULE_MIN_FREQUENCY`). Values are stored in an LRU and
+  never expire; the log's source is `rule`.
+- It is a `Decider` (`cache.NewRuleDecider`) and goes through the same
+  tracker and manager path as `ml`, so the `NewManager` signature did not
+  change. The manager's checks for "uses a decider" now cover both policies.
+- `compare_real.py --policy rule` compares the logged hit/miss sequence with
+  a simulation on simulated time and on the logged timestamps.
+
+### Pilot (throwaway, not logged as an experiment)
+
+One run of 2,000 requests (seed 1001, no bursts, 100 per second, persistent
+connection): the sources were only `rule` and `cache-hit`; `decision_ms` on
+misses averaged 0.018 ms (maximum 0.531 ms); the hit rate after the first
+200 requests was 0.262. The simulator gives 0.262 for the same plan and
+`k` = 6. This is a comparison of one aggregate figure, not of the sequence.
+
+### Slow warm-up of admission policies (simulation, derived)
+
+Hit rate per window of 3,000 requests (30 s at 100 per second) on the same
+stationary plan, 5,000 posts, Zipf 0.9, capacity 250:
+
+| window (requests) | LRU   | LFU   | rule (1 min, k = 6) |
+| ----------------- | ----- | ----- | ------------------- |
+| 0-3,000           | 0.420 | 0.463 | 0.283               |
+| 3,000-6,000       | 0.435 | 0.512 | 0.436               |
+| 6,000-9,000       | 0.425 | 0.511 | 0.481               |
+| 9,000-12,000      | 0.422 | 0.525 | 0.507               |
+| 12,000-15,000     | 0.416 | 0.509 | 0.506               |
+| 15,000-18,000     | 0.417 | 0.522 | 0.519               |
+| 18,000-21,000     | 0.424 | 0.529 | 0.536               |
+| 21,000-24,000     | 0.424 | 0.530 | 0.554               |
+| 24,000-27,000     | 0.452 | 0.534 | 0.563               |
+| 27,000-30,000     | 0.434 | 0.535 | 0.555               |
+
+LRU is at its level immediately, LFU within the first minute, and the rule
+needs about 200 s (20,000 requests) to settle, because a key has to be
+requested often enough to be admitted before the cache holds the hot set.
+The model admits an even smaller share of misses, so it probably behaves
+like the rule; that was not measured.
+
+Consequences: the 2,500-request warm-up of the hit-rate experiments is
+shorter than the convergence of the admission policies, so their means
+include part of it. All policies share this, so the comparisons stay fair,
+but the steady-state lead of the admission policies is probably larger than
+reported. Latency measurements therefore use runs of 30,000 requests and
+count only the last 10,000 (the first 20,000 are warm-up). This choice was
+made from the simulation above, before any latency of the policies was
+measured.
+
+### Trade-offs / Limitations
+
+- The pilot is one short run; the sequence-level comparison of the rule with
+  the simulator on a real log still has to be run.
+- The window table is for one seed and the stationary workload.
