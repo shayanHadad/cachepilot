@@ -82,7 +82,8 @@ func run() error {
 	defer tracker.Stop()
 
 	var decider cache.Decider
-	if cfg.Cache.Policy == "ml" {
+	switch cfg.Cache.Policy {
+	case "ml":
 		mlc, err := mlclient.NewClient(cfg.MLService.GRPCAddr)
 		if err != nil {
 			return fmt.Errorf("connecting to ML service: %w", err)
@@ -93,6 +94,8 @@ func run() error {
 			}
 		}()
 		decider = mlc
+	case "rule":
+		decider = cache.NewRuleDecider(cfg.Cache.RuleMinFrequency)
 	}
 
 	mgr, err := cache.NewManager(
@@ -117,11 +120,12 @@ func run() error {
 // configured policy. Even under the "ml" policy, Manager still needs
 // a concrete Cache to store admitted values in — LRU is used as that
 // underlying storage, with Manager layering ML-driven admission and
-// TTL logic on top of it. The "none" policy uses a cache that stores
-// nothing, so every request reads MongoDB.
+// TTL logic on top of it, and the "rule" policy does the same with a
+// frequency rule decided in this process. The "none" policy uses a cache
+// that stores nothing, so every request reads MongoDB.
 func newCache(cfg config.CacheConfig) (cache.Cache, error) {
 	switch cfg.Policy {
-	case "lru", "ml":
+	case "lru", "ml", "rule":
 		return cache.NewLRU(cfg.Capacity), nil
 	case "lfu":
 		return cache.NewLFU(cfg.Capacity), nil

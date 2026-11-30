@@ -33,10 +33,14 @@ type MongoConfig struct {
 // CacheConfig holds cache policy and sizing settings.
 type CacheConfig struct {
 	// Policy selects which policy the manager uses: "lru", "lfu", "ml",
-	// or "none" (no cache, every request reads MongoDB).
+	// "rule" (a frequency rule decided inside this process), or "none"
+	// (no cache, every request reads MongoDB).
 	Policy string `yaml:"policy"`
 	// Capacity is the maximum number of keys the cache holds.
 	Capacity int `yaml:"capacity"`
+	// RuleMinFrequency is the number of requests in the last minute a
+	// missed key needs before the "rule" policy admits it.
+	RuleMinFrequency int `yaml:"rule_min_frequency"`
 }
 
 // MLServiceConfig holds settings for calling the ML decision service over gRPC.
@@ -61,8 +65,9 @@ var defaults = Config{
 		DB:  "cachepilot",
 	},
 	Cache: CacheConfig{
-		Policy:   "lru",
-		Capacity: 1000,
+		Policy:           "lru",
+		Capacity:         1000,
+		RuleMinFrequency: 6,
 	},
 	MLService: MLServiceConfig{
 		GRPCAddr:  "localhost:50051",
@@ -162,6 +167,11 @@ func applyEnvOverrides(cfg *Config) {
 			cfg.Cache.Capacity = n
 		}
 	}
+	if v := os.Getenv("CACHEPILOT_CACHE_RULE_MIN_FREQUENCY"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			cfg.Cache.RuleMinFrequency = n
+		}
+	}
 	if v := os.Getenv("CACHEPILOT_MLSERVICE_GRPC_ADDR"); v != "" {
 		cfg.MLService.GRPCAddr = v
 	}
@@ -183,14 +193,18 @@ func (c *Config) Validate() error {
 	}
 
 	switch c.Cache.Policy {
-	case "lru", "lfu", "ml", "none":
+	case "lru", "lfu", "ml", "rule", "none":
 		// ok
 	default:
-		return fmt.Errorf("cache.policy must be one of lru|lfu|ml|none, got %q", c.Cache.Policy)
+		return fmt.Errorf("cache.policy must be one of lru|lfu|ml|rule|none, got %q", c.Cache.Policy)
 	}
 
 	if c.Cache.Capacity <= 0 {
 		return fmt.Errorf("cache.capacity must be > 0, got %d", c.Cache.Capacity)
+	}
+
+	if c.Cache.RuleMinFrequency < 1 {
+		return fmt.Errorf("cache.rule_min_frequency must be >= 1, got %d", c.Cache.RuleMinFrequency)
 	}
 
 	if c.MLService.TimeoutMs < 5 || c.MLService.TimeoutMs > 10 {

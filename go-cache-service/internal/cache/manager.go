@@ -45,9 +45,10 @@ type Manager struct {
 	cache  Cache
 	posts  PostFetcher
 	logger *logger.Logger
-	policy string // "lru", "lfu", "ml", or "none" (no cache)
+	policy string // "lru", "lfu", "ml", "rule", or "none" (no cache)
 
-	// decider and tracker are only used when policy == "ml"
+	// decider and tracker are only used by the policies that admit
+	// through a Decider ("ml" and "rule")
 	decider   Decider
 	tracker   *features.Tracker
 	mlTimeout time.Duration
@@ -64,6 +65,12 @@ type Manager struct {
 	stopCh chan struct{}
 }
 
+// usesDecider reports whether policy admits missed keys through a Decider
+// and the access tracker (the "ml" and "rule" policies).
+func usesDecider(policy string) bool {
+	return policy == "ml" || policy == "rule"
+}
+
 // NewManager builds a Manager.
 func NewManager(
 	c Cache,
@@ -77,15 +84,15 @@ func NewManager(
 ) (*Manager, error) {
 	switch policy {
 	case "lru", "lfu", "none":
-	case "ml":
+	case "ml", "rule":
 		if dec == nil {
-			return nil, fmt.Errorf("cache: policy is \"ml\" but no Decider was provided")
+			return nil, fmt.Errorf("cache: policy is %q but no Decider was provided", policy)
 		}
 		if tr == nil {
-			return nil, fmt.Errorf("cache: policy is \"ml\" but no features.Tracker was provided")
+			return nil, fmt.Errorf("cache: policy is %q but no features.Tracker was provided", policy)
 		}
 	default:
-		return nil, fmt.Errorf("cache: unknown policy %q (expected lru, lfu, ml, or none)", policy)
+		return nil, fmt.Errorf("cache: unknown policy %q (expected lru, lfu, ml, rule, or none)", policy)
 	}
 
 	m := &Manager{
@@ -100,7 +107,7 @@ func NewManager(
 		stopCh:    make(chan struct{}),
 	}
 
-	if policy == "ml" {
+	if usesDecider(policy) {
 		go m.expiryCleanupLoop(expiryCleanupInterval)
 	}
 
@@ -114,12 +121,12 @@ func (m *Manager) Get(ctx context.Context, key string) ([]byte, error) {
 	start := time.Now()
 
 	var stats features.WindowStats
-	if m.policy == "ml" {
+	if usesDecider(m.policy) {
 		stats = m.tracker.Observe(key, start)
 	}
 
 	value, hit := m.cache.Get(key)
-	if hit && m.policy == "ml" && m.isExpired(key, start) {
+	if hit && usesDecider(m.policy) && m.isExpired(key, start) {
 		m.expire(key, start)
 		hit = false
 		value = nil
@@ -154,7 +161,7 @@ func (m *Manager) Get(ctx context.Context, key string) ([]byte, error) {
 // admit applies the configured policy's admission rule to a freshly
 // fetched value. Only called on a miss. Returns a string identifying
 // what made the decision — the policy name for lru/lfu/none, or the
-// decider's own source for ml (see LogEntry.Source) — so the caller
+// decider's own source for ml and rule (see LogEntry.Source) — so the caller
 // can log it, and the time in milliseconds spent waiting for the
 // decider (0 for the other policies).
 func (m *Manager) admit(ctx context.Context, key string, value []byte, stats features.WindowStats, now time.Time) (string, float64) {
@@ -164,7 +171,7 @@ func (m *Manager) admit(ctx context.Context, key string, value []byte, stats fea
 		m.cache.Put(key, value)
 		return m.policy, 0
 
-	case "ml":
+	case "ml", "rule":
 		meta := decodeMeta(value)
 		feat := Features{
 			Frequency1Min:   stats.Frequency1Min,
