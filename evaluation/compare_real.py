@@ -9,6 +9,10 @@ hit/miss sequence with the simulated one, request by request.
   lru, lfu  the algorithms are deterministic and requests are sequential,
             so the two sequences should be identical. Any difference is a
             bug in the simulator, the plan or the service.
+  rule      the frequency rule (admit when frequency_1min >= k) decided in
+            the Go service; compared with a simulation on simulated time and
+            on the logged timestamps (both should be identical when the
+            Go tracker and the Python features agree).
   ml        the model decides on real timing, so small differences are
             expected. Two simulations are compared: one the way
             offline_compare.py does it (simulated time), and one that uses
@@ -181,7 +185,8 @@ def format_comparison(title: str, c: dict) -> str:
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--log", type=Path, required=True, help="live service.jsonl of one run")
-    p.add_argument("--policy", choices=("lru", "lfu", "ml"), required=True)
+    p.add_argument("--policy", choices=("lru", "lfu", "rule", "ml"), required=True)
+    p.add_argument("--rule-k", type=int, default=6, help="threshold of the rule policy (rule_min_frequency)")
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--burst", action="store_true", help="the run used --enable-burst")
     p.add_argument("--requests", type=int, default=20_000)
@@ -241,6 +246,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         results["lfu"] = compare_hits(real, hit_sequence_lfu(keys, args.capacity), args.warmup)
         print("\n" + format_comparison("lfu: real run against the simulator", results["lfu"]))
         exact = results["lfu"]["mismatches"] == 0
+    elif args.policy == "rule":
+        plan_keys = plan.keys[:n]
+        f1_sim = oc.compute_features(plan_keys, args.rps).frequency_1min
+        results["rule_simulated_time"] = compare_hits(
+            real, hit_sequence_lru(keys, (f1_sim >= args.rule_k).tolist(), args.capacity), args.warmup)
+        print("\n" + format_comparison(f"rule (k={args.rule_k}): real run against the simulator on simulated time",
+                                       results["rule_simulated_time"]))
+        f1_log = oc.compute_features(plan_keys, args.rps, timestamps_ms=[r["timestamp"] for r in records]).frequency_1min
+        results["rule_logged_time"] = compare_hits(
+            real, hit_sequence_lru(keys, (f1_log >= args.rule_k).tolist(), args.capacity), args.warmup)
+        print("\n" + format_comparison(f"rule (k={args.rule_k}): real run against the simulator on the logged timestamps",
+                                       results["rule_logged_time"]))
+        exact = results["rule_logged_time"]["mismatches"] == 0
     else:
         from model import inference  # needs lightgbm, so imported here
 

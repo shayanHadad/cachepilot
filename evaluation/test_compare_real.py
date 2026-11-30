@@ -273,5 +273,42 @@ class MainModelRunTest(unittest.TestCase):
         self.assertIn("IDENTICAL", logged_section)
 
 
+class MainRuleRunTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.media = make_posts_file(self.dir)
+        self.plan = make_plan()
+        self.keys = self.plan.keys.tolist()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def argv(self, log: Path) -> list[str]:
+        return ["--log", str(log), "--policy", "rule", "--rule-k", "2", "--seed", "1001", "--burst",
+                "--requests", "3000", "--capacity", "30", "--warmup", "300", "--media", str(self.media)]
+
+    def rule_hits(self, flip: int | None = None) -> list[bool]:
+        f1 = oc.compute_features(self.plan.keys, 100.0).frequency_1min
+        hits = cr.hit_sequence_lru(self.keys, (f1 >= 2).tolist(), 30)
+        if flip is not None:
+            hits[flip] = not hits[flip]
+        return hits
+
+    def test_identical_rule_run_passes(self):
+        log = self.dir / "service.jsonl"
+        write_log(log, self.plan, self.rule_hits(), sources=["rule"] * 3000)
+        code, out = run_main(*self.argv(log))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("IDENTICAL"), 2, out)
+
+    def test_flipped_hit_is_reported(self):
+        log = self.dir / "service.jsonl"
+        write_log(log, self.plan, self.rule_hits(flip=1500), sources=["rule"] * 3000)
+        code, out = run_main(*self.argv(log))
+        self.assertEqual(code, 1, out)
+        self.assertIn("first at index 1500", out)
+
+
 if __name__ == "__main__":
     unittest.main()
