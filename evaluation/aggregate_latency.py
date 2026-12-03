@@ -39,6 +39,7 @@ WARMUP = 20_000
 RATE_TOLERANCE = 0.02       # allowed deviation of the achieved request rate
 MAX_FALLBACK_SHARE = 0.01   # fallback-lru among the misses of the measured window
 BASELINE_SOURCES = {"none", "lru", "lfu", "rule"}
+GATE_SOURCE = "ml-gate"     # a miss the Go-side gate rejected without calling the model
 MODEL_PREFIX = "lightgbm-"
 SERVER_FIELDS = ("key", "cache_status", "latency_ms", "source")
 CLIENT_FIELDS = ("key", "latency_ms", "timestamp")
@@ -126,7 +127,7 @@ def check_run(run: dict, warmup: int) -> list[str]:
 
     sources = {r["source"] for r in server}
     if policy == "ml":
-        models = sources - {"cache-hit", "fallback-lru"} - BASELINE_SOURCES
+        models = sources - {"cache-hit", "fallback-lru", GATE_SOURCE} - BASELINE_SOURCES
         if len(models) != 1 or not all(m.startswith(MODEL_PREFIX) for m in models):
             problems.append(f"expected exactly one '{MODEL_PREFIX}...' model name among the sources, "
                             f"got {sorted(sources)}")
