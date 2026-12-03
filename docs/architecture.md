@@ -1964,6 +1964,16 @@ miss.
 - Response time: not yet measured. A pilot and a derived estimate are in
   "A No-Cache Policy and Per-Request MongoDB Read and Decision Times".
 
+> **Update:** response time was measured in Experiment 6 (stationary
+> workload, local MongoDB, 3 seeds, server-side mean over the last 10,000 of
+> 30,000 requests). LFU, the in-process rule and LRU were 0.44, 0.38 and 0.34 ms
+> faster than no cache on all 3 seeds; the ML policy was 0.50 ms slower, on
+> none of the seeds faster, so on the local database the claim that the model
+> improves response time is not supported. Its hit rate (55.5%) was about 0.3
+> points above the rule's (55.2%) in the real service. A slower database,
+> where the model could still pay off, was not measured (see "Response-Time
+> Measurement Campaign (Experiment 6)").
+
 ### Trade-offs / Limitations
 
 - The burst code, the burst metrics work and the viral-traffic questions
@@ -2041,6 +2051,16 @@ be slower than all four; a rule decided in-process would be faster than the
 model unless the database is very slow. These are consequences of the
 assumed D and of the measured hit rates, and they are replaced by
 measurement once `decision_ms` is available for the model.
+
+> **Update:** measured in Experiment 6. The mean decision time on misses was
+> 2.015 ms for the model (2.2 ms was assumed above) and 0.019 ms for the rule;
+> the hit cost was 0.05 to 0.07 ms (0.06 assumed). Break-even read times
+> computed from the measured parts of each policy: the model is faster than no
+> cache above 1.69 ms, than LRU above 7.77 ms and than LFU above 34.2 ms,
+> close to the estimates above (1.8, 8.3 and 37 ms). Against the rule the
+> formula gives 229 ms, which is not meaningful because the hit rates differ
+> by only about 0.3 points. The local read took 0.91 to 1.08 ms depending on
+> the policy.
 
 ### Trade-offs / Limitations
 
@@ -2125,3 +2145,103 @@ measured.
 - The pilot is one short run; the sequence-level comparison of the rule with
   the simulator on a real log still has to be run.
 - The window table is for one seed and the stationary workload.
+
+> **Update:** in Experiment 6 (3 seeds, 30,000 requests, last 10,000 counted)
+> the rule's decision took 0.019 ms on average per miss against 2.015 ms for
+> the model, and the real hit rates were 55.2% for the rule, 55.5% for the
+> model, 52.8% for LFU and 43.5% for LRU.
+
+---
+
+## Response-Time Measurement Campaign (Experiment 6)
+
+### Problem
+
+The response-time claim of the project had only a pilot and a derived
+estimate behind it (see "A No-Cache Policy and Per-Request MongoDB Read and
+Decision Times"). Measuring it takes many runs of several minutes each, with
+fresh services, an unchanged machine and a way to tell a valid run from a
+broken one, and the earlier tools only covered hit rate.
+
+### Decision
+
+- `evaluation/run_latency.py` runs a campaign: for each seed every policy
+  runs on the same request plan, one after the other, each with a fresh Go
+  service (and a fresh ML service for `ml`) and its own log. The order of the
+  policies inside a seed is random but fixed by `--order-seed` and saved in
+  `campaign.json`, so machine drift does not stick to one policy. A finished
+  run has a `DONE` marker; a resumed campaign skips those runs, moves
+  unfinished ones to `_discarded/` and redoes them. A resumed campaign stops
+  if the settings, the order, the Go binary hash or the model hash differ
+  from the start; a changed git state alone only warns. The state of the
+  machine (load, CPU governor, power supply) is recorded before and after
+  every run and never changed.
+- `evaluation/aggregate_latency.py` checks every finished run (all requests
+  answered and logged, client and server keys equal position by position,
+  clean Go exit, no failures, rate within 2% of nominal, expected sources, for
+  `ml` one `lightgbm-` model name and at most 1% of `fallback-lru` among the
+  misses of the measured window) and lists runs that `campaign.json` names but
+  that have no `DONE` marker. Valid runs are summarised over the measured
+  window: the requests after the warm-up (20,000 of 30,000). It reports mean
+  and standard deviation over seeds and the paired difference to a reference
+  policy (`none`) with the number of seeds won.
+- Server-side latency (the manager's time) is the primary measure, because it
+  contains only what the policy changes; client-side latency is reported
+  beside it and adds about 2.7 to 3.1 ms of HTTP and client overhead that
+  does not depend on the policy.
+- A derived section calculates, from measured parts only, the MongoDB read
+  time at which the ML policy and another policy have the same mean
+  server-side latency. A policy with hit rate h, hit cost t, other miss
+  overhead o and decision time d on misses has the mean h*t + (1-h)*(T + o +
+  d) for a read time T, so with c = o + d the break-even is T = (h_ml*t_ml +
+  (1-h_ml)*c_ml - h_o*t_o - (1-h_o)*c_o) / (h_ml - h_o). The ML policy is
+  faster above T when its hit rate is higher and below T when it is lower.
+  Every part is measured per policy and only seeds that every policy has are
+  used.
+
+### Why
+
+Fresh services and a fixed random order give every policy the same cold-start
+conditions, without letting one policy always run first or last. Checking
+validity from the logs (alignment, rate, fallbacks) tests the measurement
+itself and does not depend on the result. Using per-policy parts matters
+because only `rule` and `ml` observe every request in the tracker, so their
+hit cost and overhead are not the same as for the other policies.
+
+### Trade-offs / Limitations
+
+- The generator is sequential at 100 requests per second against a local
+  MongoDB (a read of about 1 ms), so the campaign says nothing directly about
+  a slow or remote database; the break-even times are a calculation about that
+  regime. Emulating a slower database is deferred for the reasons given in "A
+  No-Cache Policy and Per-Request MongoDB Read and Decision Times".
+- The rate check uses wall-clock timestamps. A jump of the system clock of
+  about 90 minutes, with clock synchronisation off, made two runs invalid in
+  the campaign (their monotonic run time was normal) and they had to be
+  repeated. The cause of the jump is unknown. The `rule` and `ml` features use
+  the same timestamps, so a jump inside such a run can also disturb them.
+  Clock synchronisation should be on, or the timestamps checked, before a
+  long campaign.
+- The measured MongoDB read differs between policies (0.91 ms for `none`,
+  0.97 to 1.08 ms for the others). A possible explanation is that the misses
+  of a caching policy are of less popular posts and therefore slower to read;
+  it was not examined.
+- The break-even against a policy with almost the same hit rate (the rule, 0.3
+  points below the model) is not stable: the denominator is small and the
+  result was 229 ms, which should not be read as a threshold.
+- The campaign used 3 seeds, one workload (stationary), one configuration
+  (5,000 posts, capacity 250, Zipf 0.9) and one machine, and took about 76
+  minutes for 15 runs. A bursty campaign (5 runs, planned as secondary) has
+  not been run.
+- Revisit when the decision is moved off the response path, when a slower
+  database can be emulated, or when the model changes: the conclusion that the
+  model is slower than no cache holds only for the model, the 2.0 ms decision
+  and the local database measured here.
+
+### Results
+
+Logged as Experiment 6 in `experiment-log.md`: on the local database the
+model was 0.50 ms slower than no cache on the server side (0 of 3 seeds
+faster, with a measured decision of 2.015 ms per miss) while LRU, LFU and the
+in-process rule were 0.34 to 0.44 ms faster, so the response-time claim for the
+model is not supported there.

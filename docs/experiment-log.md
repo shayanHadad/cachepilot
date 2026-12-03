@@ -525,4 +525,164 @@ at 3 and 53.32% at 1), and it did worse than the model and the 1-minute
 rule on the single 120 s segment of the seed-142 reproduction check, which
 was not examined further.
 
+---
+
+## Experiment 6 — Response time of the cache policies on the running service
+
+**Date:** 2026-12-02
+**Commit hash:** 40dafbad48bcb7424aada6c37cdf6a7b525ee30c — recorded as `git`
+in all 15 `meta.json` files without a `+dirty` suffix, on a clean working
+tree. The Go service, the ML service, the model and the tools ran from this
+commit.
+
+**Parameters:**
+
+- Command: `python evaluation/run_latency.py --campaign
+  data/latency_runs/exp06`, then `python evaluation/aggregate_latency.py
+  data/latency_runs/exp06 --out data/latency_runs/exp06/report.json`, with
+  the ML service virtual environment; the generator ran with
+  `/usr/bin/python3`. Campaign settings and the run order are in
+  `campaign.json`.
+- Posts: 5,000 in MongoDB (`post_ids_sha256`
+  `08fd32d78b4d6ad273206a3772952be28428b7a5b1e0e570a7370cc828fc8203`),
+  MongoDB on the same machine.
+- Policies: `none`, `lru`, `lfu`, `rule` (`rule_min_frequency` 6) and `ml`
+  (model `lightgbm-40b5939e`, admission threshold 0.25); capacity 250 for
+  all of them (`config.yaml` unchanged, settings by environment variable).
+- Workload: stationary, `zipf_param` 0.9, 100 requests per second, 30,000
+  requests per run, `--keep-alive`, seeds 1001, 1002 and 1003, so 15 runs.
+  Every policy runs on the same plan within a seed. The `plan_sha256` of
+  each run is in its `run_config.json` under `data/latency_runs/exp06/`.
+- Measured window: the last 10,000 requests of each run; the first 20,000
+  are warm-up, because admission policies need about 200 s to settle (see
+  "The Frequency Rule Policy and the Slow Warm-Up of Admission Policies").
+- Order: the policies of a seed run one after the other in a random order
+  fixed by `--order-seed 7` (1001: rule, none, lfu, ml, lru; 1002: lru, lfu,
+  none, ml, rule; 1003: lru, lfu, rule, ml, none). Every run starts a fresh
+  Go service, and a fresh ML service for `ml`, with its own log. The state
+  of the machine before and after each run is recorded in `meta.json` and
+  was not changed.
+- Server-side latency is the manager's time for the request (the `latency_ms`
+  of the service log); client-side latency is the generator's. The server
+  side is the primary measure, a choice made before the runs.
+- Validity of a run (checked by `aggregate_latency.py`): all requests
+  answered and logged, no malformed log lines, no failures, the Go service
+  exited cleanly, client and server keys equal position by position, the
+  achieved rate within 2% of the nominal one, expected sources for the
+  policy, and for `ml` one `lightgbm-` model name and at most 1% of
+  `fallback-lru` among the misses of the measured window.
+
+**Expectation and decision bars (written before the official run):**
+
+- Expectation (a hypothesis): on the local MongoDB, where a read takes about
+  1 ms, the ML policy is slower than no cache, LRU, LFU and the in-process
+  rule, because its decision adds time to every miss.
+- The model counts as faster only if its server-side mean is below the means
+  of `none` and of `lru` on each of the 3 seeds. Otherwise the result is
+  recorded as "not faster on the local database".
+- A run is invalid under the rules above, and an invalid run is repeated,
+  not dropped.
+- Origin of the expectation: it came from a throwaway pilot and from an
+  earlier campaign of the same 15 runs on the same service code, which was
+  run when the evaluation tools were not yet committed (so its `git` value
+  ends in `+dirty`) and is therefore not the formal record. The bars were
+  fixed after that campaign's result was known and before the official run,
+  so the official run is a repeat, not an independent test of the
+  expectation.
+
+**Raw result:**
+
+All 15 runs were valid after two were repeated (see Deviations). Mean over
+the 3 seeds in the measured window, latencies in ms:
+
+| policy | hit rate | client mean | client p95 | client p99 | server mean | server p95 | server p99 | read (fetch) | decision |
+| ------ | -------- | ----------- | ---------- | ---------- | ----------- | ---------- | ---------- | ------------ | -------- |
+| none   | 0.0%     | 3.62        | 5.38       | 6.22       | 0.949       | 1.425      | 1.617      | 0.909        | 0.000    |
+| lru    | 43.5%    | 3.44        | 5.31       | 5.96       | 0.609       | 1.403      | 1.572      | 0.995        | 0.000    |
+| lfu    | 52.8%    | 3.23        | 5.11       | 5.85       | 0.508       | 1.380      | 1.553      | 0.973        | 0.000    |
+| rule   | 55.2%    | 3.65        | 4.97       | 5.31       | 0.572       | 1.428      | 1.522      | 1.083        | 0.019    |
+| ml     | 55.5%    | 4.43        | 7.33       | 7.81       | 1.451       | 3.791      | 4.007      | 1.058        | 2.015    |
+
+(`read` and `decision` are the mean MongoDB read and decision time on
+misses.) Difference to `none` on the same seeds, negative is faster, with the
+seeds on which the policy was faster out of 3:
+
+| policy | server mean       | server p95        | client mean       | client p95        |
+| ------ | ----------------- | ----------------- | ----------------- | ----------------- |
+| lfu    | -0.441 ms, 3/3    | -0.044 ms         | -0.386 ms, 3/3    | -0.267 ms         |
+| rule   | -0.377 ms, 3/3    | +0.003 ms         | +0.036 ms, 1/3    | -0.411 ms         |
+| lru    | -0.340 ms, 3/3    | -0.022 ms         | -0.184 ms, 2/3    | -0.075 ms         |
+| ml     | +0.502 ms, 0/3    | +2.366 ms         | +0.814 ms, 0/3    | +1.944 ms         |
+
+- Against the bar: the model's server-side mean was above `none` on all 3
+  seeds, so it is recorded as not faster on the local database. The same holds for
+  the client side.
+- The model's decision took 2.015 ms on average per miss, against 0.019 ms
+  for the rule decided inside the Go process. The model's server-side p95 and
+  p99 (3.79 and 4.01 ms) are well above the others (1.38 to 1.43 and 1.52 to
+  1.62 ms).
+- The client side minus the server side was 2.7 to 3.1 ms for every policy,
+  so that part does not depend on the policy.
+- Hit rates after warm-up are the real service's. They are close to the
+  simulated figures of Experiments 3 and 5 for LRU, LFU and the model (a
+  direct comparison was not made: window, seeds and warm-up differ). The
+  model's hit rate is 0.3 points above the rule's; the difference was not
+  tested over seeds.
+- The shares of `fallback-lru` per run are not printed in the text report;
+  every `ml` run passed the limit of 1% of the misses in the measured window.
+- Derived from the measured parts, not a measurement: using each policy's
+  own hit cost (0.05 to 0.07 ms), miss overhead and decision time, the model
+  has a lower mean server-side latency than the other policy when the MongoDB
+  read takes more than 1.69 ms (`none`), 7.77 ms (`lru`) or 34.2 ms (`lfu`).
+  Against the rule the formula gives 229 ms, which is not meaningful: the two
+  hit rates differ by about 0.3 points and the result is dominated by that
+  small denominator. The measured read time in the `ml` runs was 1.06 ms. The
+  predicted means reproduce the measured ones to within 0.001 ms, which checks
+  the arithmetic, not the model.
+- Comparison with the earlier campaign (same service code, tools not yet
+  committed, 15 runs, order and seeds identical): the hit rates are
+  identical to the printed digits (52.8, 43.5, 55.5, 55.2 and 0.0%), and the
+  order of the policies is the same. Time-based figures differ with the state
+  of the machine: server-side mean `none` 1.064 against 0.949 ms,
+  `ml` minus `none` +0.469 against +0.502 ms, mean decision time of `ml`
+  2.128 against 2.015 ms.
+- Related raw files: `docs/raw-results/exp-06-latency-report.txt` (the
+  aggregator's output) and `docs/raw-results/exp-06-latency-report.json`
+  (written by the tool: per-group means, paired differences, the derived
+  parts and the lists of valid, invalid and incomplete runs). Per-run logs
+  are stored locally under `data/latency_runs/exp06/` (not in the
+  repository).
+
+**Deviations from the plan:**
+
+- Two runs of the first pass (`lfu` and `ml`, seed 1001) were invalid: the
+  achieved-rate check found a time span of -5,115 s and +5,715 s instead of
+  300 s. In each run the wall-clock timestamps jump once by about 5,415 s
+  (-5,415,452 ms in the `lfu` run at request 25,101; +5,415,473 ms in the
+  `ml` run at request 12,857, a jump that is also in the service's own log).
+  The monotonic run time was normal (303 and 306 s). The system clock was
+  not synchronised (`System clock synchronized: no`); what moved it was not
+  examined. The two runs were discarded (kept in `_discarded/`) and repeated
+  after the other 13, so they ran last and not in their random position; the
+  resumed runner used the same binary (hash check passed). The rate check was
+  not changed.
+- The `ml` and `rule` features are computed from the same timestamps, so a
+  clock jump during a run of those policies may also have changed their
+  window features. This was not examined for the discarded `ml` run, and no
+  jump was found in the final runs because their rate checks passed.
+- Not run: the bursty workload (planned as a secondary campaign), a slower
+  database, a second machine.
+
+**One-line conclusion:** on the local MongoDB (a read of about 1 ms) the
+model made the service slower than no cache by 0.50 ms on the server side
+(all 3 seeds, bar not met), because each miss paid a 2.0 ms decision, while
+LRU, LFU and the in-process rule were faster than no cache by 0.34, 0.44 and
+0.38 ms; the model's hit rate was only about 0.3 points above the rule's.
+From measured parts the model would pay off only if a MongoDB read took more
+than about 1.7 ms against no cache, 7.8 ms against LRU and 34 ms against LFU
+(derived, not measured, and unstable against the rule), and that
+slower-database regime was not measured. The result is for one configuration
+(5,000 posts, capacity 250, Zipf 0.9, stationary traffic), 3 seeds, a
+sequential client at 100 requests per second and a local database.
+
 <!-- Add real experiments here going forward -->
