@@ -2231,8 +2231,8 @@ hit cost and overhead are not the same as for the other policies.
   result was 229 ms, which should not be read as a threshold.
 - The campaign used 3 seeds, one workload (stationary), one configuration
   (5,000 posts, capacity 250, Zipf 0.9) and one machine, and took about 76
-  minutes for 15 runs. A bursty campaign (5 runs, planned as secondary) has
-  not been run.
+  minutes for 15 runs. Bursty traffic is outside the scope of this measurement
+  (viral traffic is studied on the branch `viral-research`).
 - Revisit when the decision is moved off the response path, when a slower
   database can be emulated, or when the model changes: the conclusion that the
   model is slower than no cache holds only for the model, the 2.0 ms decision

@@ -670,8 +670,9 @@ seeds on which the policy was faster out of 3:
   clock jump during a run of those policies may also have changed their
   window features. This was not examined for the discarded `ml` run, and no
   jump was found in the final runs because their rate checks passed.
-- Not run: the bursty workload (planned as a secondary campaign), a slower
-  database, a second machine.
+- Not run: a bursty workload (outside the scope of this measurement; viral
+  traffic is studied on the branch `viral-research`), a slower database, a
+  second machine.
 
 **One-line conclusion:** on the local MongoDB (a read of about 1 ms) the
 model made the service slower than no cache by 0.50 ms on the server side
