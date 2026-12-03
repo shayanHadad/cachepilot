@@ -94,6 +94,10 @@ func run() error {
 			}
 		}()
 		decider = mlc
+		if gate := cfg.Cache.MLGateMinFrequency; gate > 0 {
+			decider = cache.NewGatedDecider(mlc, gate)
+			log.Printf("ML gate on: keys seen fewer than %d times in the last minute are rejected without calling the ML service", gate)
+		}
 	case "rule":
 		decider = cache.NewRuleDecider(cfg.Cache.RuleMinFrequency)
 	}

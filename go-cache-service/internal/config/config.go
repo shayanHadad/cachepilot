@@ -41,6 +41,11 @@ type CacheConfig struct {
 	// RuleMinFrequency is the number of requests in the last minute a
 	// missed key needs before the "rule" policy admits it.
 	RuleMinFrequency int `yaml:"rule_min_frequency"`
+	// MLGateMinFrequency, when above 0, makes the "ml" policy reject a
+	// missed key without asking the ML service if it was requested fewer
+	// than this many times in the last minute. 0 turns the gate off.
+	// Other policies ignore it.
+	MLGateMinFrequency int `yaml:"ml_gate_min_frequency"`
 }
 
 // MLServiceConfig holds settings for calling the ML decision service over gRPC.
@@ -172,6 +177,11 @@ func applyEnvOverrides(cfg *Config) {
 			cfg.Cache.RuleMinFrequency = n
 		}
 	}
+	if v := os.Getenv("CACHEPILOT_CACHE_ML_GATE_MIN_FREQUENCY"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			cfg.Cache.MLGateMinFrequency = n
+		}
+	}
 	if v := os.Getenv("CACHEPILOT_MLSERVICE_GRPC_ADDR"); v != "" {
 		cfg.MLService.GRPCAddr = v
 	}
@@ -205,6 +215,10 @@ func (c *Config) Validate() error {
 
 	if c.Cache.RuleMinFrequency < 1 {
 		return fmt.Errorf("cache.rule_min_frequency must be >= 1, got %d", c.Cache.RuleMinFrequency)
+	}
+
+	if c.Cache.MLGateMinFrequency < 0 {
+		return fmt.Errorf("cache.ml_gate_min_frequency must be >= 0, got %d", c.Cache.MLGateMinFrequency)
 	}
 
 	if c.MLService.TimeoutMs < 5 || c.MLService.TimeoutMs > 10 {
