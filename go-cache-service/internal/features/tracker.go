@@ -4,6 +4,7 @@
 package features
 
 import (
+	"sort"
 	"sync"
 	"time"
 )
@@ -61,8 +62,10 @@ func NewTracker(cleanupInterval time.Duration) *Tracker {
 }
 
 // Observe records an access to key at time ts and returns the window
-// statistics derived from that key's history *prior* to this access
-// (see DEV NOTE point 1 for why this ordering matters).
+// statistics derived from that key's history *prior* to this access.
+// The statistics must not include the access being observed: the
+// offline pipeline computes its features the same way, so the model
+// sees identical inputs in training and in service.
 func (t *Tracker) Observe(key string, ts time.Time) WindowStats {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -73,10 +76,11 @@ func (t *Tracker) Observe(key string, ts time.Time) WindowStats {
 		t.history[key] = h
 	}
 
-	stats := computeStats(h.timestamps, ts)
-
-	h.timestamps = append(h.timestamps, ts)
+	// Drop what has left the five-minute window first, so the statistics
+	// and the stored history come from the same slice.
 	h.timestamps = prune(h.timestamps, ts)
+	stats := computeStats(h.timestamps, ts)
+	h.timestamps = append(h.timestamps, ts)
 
 	return stats
 }
@@ -84,36 +88,36 @@ func (t *Tracker) Observe(key string, ts time.Time) WindowStats {
 // computeStats derives WindowStats from prior history and the
 // current access time now. prior is assumed already pruned to
 // fiveMinuteWindow (Observe and purgeStale both maintain that
-// invariant), but is pruned again defensively here.
+// invariant), but is pruned again defensively here, which costs
+// nothing when no entry is stale.
+//
+// prior is sorted oldest-first, so the entries inside the one-minute
+// window are a suffix and are found by binary search, and the sum of
+// consecutive gaps telescopes to the span between the first and the
+// last entry.
 func computeStats(prior []time.Time, now time.Time) WindowStats {
 	pruned := prune(prior, now)
-	if len(pruned) == 0 {
+	n := len(pruned)
+	if n == 0 {
 		return WindowStats{}
 	}
 
 	oneMinAgo := now.Add(-oneMinuteWindow)
-	freq1 := 0
-	for _, ts := range pruned {
-		if ts.After(oneMinAgo) {
-			freq1++
-		}
-	}
+	firstInWindow := sort.Search(n, func(i int) bool {
+		return pruned[i].After(oneMinAgo)
+	})
 
-	last := pruned[len(pruned)-1]
+	last := pruned[n-1]
 	recency := now.Sub(last).Seconds()
 
 	interArrival := 0.0
-	if len(pruned) >= 2 {
-		total := 0.0
-		for i := 1; i < len(pruned); i++ {
-			total += pruned[i].Sub(pruned[i-1]).Seconds()
-		}
-		interArrival = total / float64(len(pruned)-1)
+	if n >= 2 {
+		interArrival = last.Sub(pruned[0]).Seconds() / float64(n-1)
 	}
 
 	return WindowStats{
-		Frequency1Min:   freq1,
-		Frequency5Min:   len(pruned),
+		Frequency1Min:   n - firstInWindow,
+		Frequency5Min:   n,
 		RecencySec:      recency,
 		InterArrivalAvg: interArrival,
 	}
