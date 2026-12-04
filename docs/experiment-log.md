@@ -686,4 +686,149 @@ slower-database regime was not measured. The result is for one configuration
 (5,000 posts, capacity 250, Zipf 0.9, stationary traffic), 3 seeds, a
 sequential client at 100 requests per second and a local database.
 
+**Note:** Experiment 7 repeats this campaign with a frequency gate in front
+of the model call, which removed most of the model's decision cost.
+
+---
+
+## Experiment 7 — Response time of the ML policy with a frequency gate
+
+**Date:** 2026-12-04
+**Commit hash:** 8bc372852046d50454c429450d764d0a4ddf8b94 — recorded as `git`
+in all 15 `meta.json` files without a `+dirty` suffix, on a clean working
+tree. The Go service, the ML service, the model and the tools ran from this
+commit.
+
+**Parameters:**
+
+- Command: `python evaluation/run_latency.py --campaign
+  data/latency_runs/exp07 --ml-gate-min-frequency 5`, then `python
+  evaluation/aggregate_latency.py data/latency_runs/exp07 --out
+  data/latency_runs/exp07/report.json`, with the ML service virtual
+  environment; the generator ran with `/usr/bin/python3`. Campaign settings
+  and the run order are in `campaign.json`.
+- Same as Experiment 6 in everything except the gate: 5,000 posts
+  (`post_ids_sha256`
+  `08fd32d78b4d6ad273206a3772952be28428b7a5b1e0e570a7370cc828fc8203`),
+  local MongoDB, policies `none`, `lru`, `lfu`, `rule` (k = 6) and `ml`
+  (model `lightgbm-40b5939e`, threshold 0.25), capacity 250, stationary
+  workload, `zipf_param` 0.9, 100 requests per second, 30,000 requests per
+  run, `--keep-alive`, seeds 1001 to 1003, `--order-seed 7` (the order of the
+  policies inside each seed is the same as in Experiment 6), measured window
+  the last 10,000 requests, and the same validity rules.
+- Gate (`cache.ml_gate_min_frequency` = 5, given to the Go service for the
+  `ml` runs only): a missed key requested fewer than 5 times in the last
+  minute is rejected inside the Go process, without a call to the ML
+  service (log source `ml-gate`); every other miss goes to the model as
+  before. The value 5 comes from a scratch study on offline request
+  sequences (seeds 1101 to 1108, not logged; see "A Frequency Gate in Front
+  of the Model Call (Experiment 7)" in `architecture.md`).
+- System clock synchronised: yes. It was not in Experiment 6. The state of
+  the machine before and after each run is recorded in `meta.json` and was
+  not changed.
+
+**Expectation and decision bars (written before the official run):**
+
+- Expectation (a calculation from the measured parts of Experiment 6 and the
+  scratch study, not a measurement): a server-side mean of about 0.585 ms for
+  the gated ML policy, close to the rule (0.572 ms in Experiment 6) and above
+  LFU (0.508 ms), with a margin over LRU (0.609 ms) of only about 0.02 ms,
+  which an extra millisecond per model call would remove.
+- Bar: the ML policy counts as faster only if its server-side mean is below
+  the means of `none` and of `lru` on each of the 3 seeds (the bar of
+  Experiment 6, not moved). Every run must be valid, with at most 1% of
+  `fallback-lru` among the misses of the measured window. That the ML policy
+  does not beat the rule and LFU was named beforehand as the realistic
+  outcome; it was not a bar.
+- Origin: the expectation and the gate value come from Experiment 6 and the
+  scratch study, and a 3,000-request throwaway pilot showed the gate working
+  (2,026 of 2,095 misses rejected by the gate, a mean decision of 0.102 ms
+  per miss). The official run is therefore not an independent test of the
+  idea. The bars were fixed before the official run.
+
+**Raw result:**
+
+All 15 runs were valid on the first pass; no run was repeated. Mean over the
+3 seeds in the measured window, latencies in ms:
+
+| policy | hit rate | client mean | client p95 | client p99 | server mean | server p95 | server p99 | read (fetch) | decision |
+| ------ | -------- | ----------- | ---------- | ---------- | ----------- | ---------- | ---------- | ------------ | -------- |
+| none   | 0.0%     | 4.30        | 5.11       | 5.76       | 1.115       | 1.380      | 1.546      | 1.069        | 0.000    |
+| lru    | 43.5%    | 3.90        | 5.06       | 5.67       | 0.682       | 1.379      | 1.537      | 1.113        | 0.000    |
+| lfu    | 52.8%    | 3.72        | 5.07       | 5.73       | 0.576       | 1.385      | 1.538      | 1.106        | 0.000    |
+| rule   | 55.2%    | 3.81        | 5.14       | 5.73       | 0.595       | 1.463      | 1.598      | 1.125        | 0.021    |
+| ml     | 55.3%    | 3.84        | 5.20       | 6.85       | 0.624       | 1.479      | 3.511      | 1.127        | 0.088    |
+
+Difference to `none` on the same seeds, negative is faster, with the seeds on
+which the policy was faster out of 3:
+
+| policy | server mean    | server p95 | client mean    | client p95 |
+| ------ | -------------- | ---------- | -------------- | ---------- |
+| lfu    | -0.539 ms, 3/3 | +0.005 ms  | -0.579 ms, 3/3 | -0.037 ms  |
+| rule   | -0.520 ms, 3/3 | +0.083 ms  | -0.487 ms, 3/3 | +0.028 ms  |
+| lru    | -0.434 ms, 3/3 | -0.001 ms  | -0.399 ms, 3/3 | -0.047 ms  |
+| ml     | -0.491 ms, 3/3 | +0.099 ms  | -0.459 ms, 3/3 | +0.097 ms  |
+
+The ML policy against each other policy on the same seeds (negative: the ML
+policy is faster), with the seeds on which the ML policy was faster:
+
+| against | server mean    | server p95 | client mean    | client p95 |
+| ------- | -------------- | ---------- | -------------- | ---------- |
+| none    | -0.491 ms, 3/3 | +0.099 ms  | -0.459 ms, 3/3 | +0.097 ms  |
+| lru     | -0.058 ms, 3/3 | +0.100 ms  | -0.060 ms, 3/3 | +0.143 ms  |
+| rule    | +0.029 ms, 0/3 | +0.016 ms  | +0.028 ms, 1/3 | +0.068 ms  |
+| lfu     | +0.048 ms, 0/3 | +0.094 ms  | +0.119 ms, 0/3 | +0.133 ms  |
+
+- Against the bar: the server-side mean of the ML policy was below `none` and
+  below `lru` on all 3 seeds, so the bar is met. The margin over LRU is small
+  (0.058 ms, about 8% of LRU's mean).
+- The ML policy was slower than the rule and than LFU on the server side on
+  all 3 seeds (0 of 3 faster), by 0.029 and 0.048 ms. LFU is the fastest
+  policy in this campaign.
+- The tail got worse, not better: server-side p99 3.51 ms against 1.54 to
+  1.60 ms for the other policies, and the p95 is 0.10 ms above `none`. A
+  derived reading (a calculation, not a measurement): a mean decision of
+  0.088 ms per miss is consistent with about 3.5% of the misses still
+  calling the model at 2.0 ms per call (0.019 ms for a gated miss assumed);
+  the scratch study had predicted 2.4%. The share of misses that called the
+  model was not counted from the logs.
+- Decision time per miss fell from 2.015 ms (Experiment 6) to 0.088 ms. The
+  hit rate of the ML policy was 55.3%, against 55.5% in Experiment 6 on the
+  same seeds and plans (the other policies reproduced their Experiment 6 hit
+  rates to the printed digits); the difference was not tested over seeds, and
+  the scratch study had predicted 0.07 points below the full model.
+- The absolute figures of `none` (1.115 ms against 0.949 ms) and `lru`
+  (0.682 against 0.609 ms) are higher than in Experiment 6; the cause was not
+  examined, so only differences inside one campaign are compared here, not
+  absolute values across the two.
+- The predicted server-side mean was 0.585 ms and 0.624 ms was measured; the
+  gap of 0.04 ms was not examined.
+- Derived from the measured parts, not a measurement: the ML policy has a
+  lower mean server-side latency than no cache when a MongoDB read takes more
+  than 0.13 ms, than LRU above 0.57 ms and than LFU above 2.64 ms; against the
+  rule the formula gives 15.6 ms, which is not meaningful because the two hit
+  rates differ by only about 0.1 points. The measured read time in the `ml`
+  runs was 1.127 ms.
+- The shares of `fallback-lru` per run are not printed in the text report;
+  every `ml` run passed the limit of 1% of the misses in the measured window.
+- Related raw files: `docs/raw-results/exp-07-latency-report.txt` (the
+  aggregator's output) and `docs/raw-results/exp-07-latency-report.json`.
+  Per-run logs are stored locally under `data/latency_runs/exp07/` (not in
+  the repository).
+
+**Deviations from the plan:** none. No run was invalid or repeated. Not run:
+a bursty workload (outside the scope), a slower database, a second machine,
+and a decision made off the response path.
+
+**One-line conclusion:** with a frequency gate in front of the model call the
+ML policy cut its decision cost from 2.0 to 0.09 ms per miss and became faster
+than no cache (by 0.49 ms) and than LRU (by 0.06 ms) on the server side on all
+3 seeds, so the bar is met, but it stayed 0.03 ms slower than the in-process
+rule and 0.05 ms slower than LFU on all 3 seeds and its p99 (3.5 ms) is more
+than twice that of the other policies; on the local database the ML policy
+does not beat the best simple baselines. The result is for one gate value
+chosen offline, one configuration (5,000 posts, capacity 250, Zipf 0.9,
+stationary traffic), 3 seeds, a sequential client at 100 requests per second
+and a local database.
+
 <!-- Add real experiments here going forward -->

@@ -1974,6 +1974,12 @@ miss.
 > where the model could still pay off, was not measured (see "Response-Time
 > Measurement Campaign (Experiment 6)").
 
+> **Update:** the response-time claim was measured again with a frequency gate
+> in front of the model call (Experiment 7; see "A Frequency Gate in Front of
+> the Model Call (Experiment 7)"). The ML policy then beat no cache and LRU on
+> the server side on all 3 seeds, but not the rule or LFU, so the claim holds
+> against the first two baselines only.
+
 ### Trade-offs / Limitations
 
 - The burst code, the burst metrics work and the viral-traffic questions
@@ -2245,3 +2251,106 @@ model was 0.50 ms slower than no cache on the server side (0 of 3 seeds
 faster, with a measured decision of 2.015 ms per miss) while LRU, LFU and the
 in-process rule were 0.34 to 0.44 ms faster, so the response-time claim for the
 model is not supported there.
+
+> **Update:** the conclusion that the model is slower than no cache holds for
+> the model with a 2.0 ms decision on every miss. With a frequency gate that
+> sends only a small share of the misses to the model, the ML policy was faster
+> than no cache and LRU on all 3 seeds (Experiment 7; see "A Frequency Gate in
+> Front of the Model Call (Experiment 7)"). It was still not faster than the
+> rule or LFU.
+
+---
+
+## A Frequency Gate in Front of the Model Call (Experiment 7)
+
+### Problem
+
+In Experiment 6 every miss under the ML policy waited 2.0 ms for the model,
+while the model admits only about 1% of the misses, so most calls end in
+"reject". The hit-rate lead over the rule was too small to pay for that.
+
+### Decision
+
+- `cache.GatedDecider` wraps a `Decider`. A missed key whose
+  `Frequency1Min` is below the gate is rejected at once, with source
+  `ml-gate` and no TTL; any other key goes to the wrapped decider and its
+  decision and error are returned unchanged. The manager did not change.
+- It is switched on by `cache.ml_gate_min_frequency` (environment variable
+  `CACHEPILOT_CACHE_ML_GATE_MIN_FREQUENCY`). The default 0 means off, a negative
+  value is refused, and only policy `ml` uses it. `main.go` wraps the gRPC
+  client when the value is above 0.
+- `aggregate_latency.py` accepts the `ml-gate` source in an `ml` run, and still
+  requires exactly one `lightgbm-` model name and no baseline sources.
+  `run_latency.py` has `--ml-gate-min-frequency`; the value is part of
+  `campaign.json` and `meta.json`, so a resumed campaign cannot change it.
+  `compare_real.py` was not changed: its `ml` simulation does not know the
+  gate, so it must not be used on a gated run.
+- The gate value is 5, chosen by the scratch study below.
+
+### Why
+
+The features depend only on the request history, not on the cache contents,
+so the model's decision for each request can be computed once and every gate
+replayed on it. A gate only rejects: it cannot add admissions, and it keeps
+the model's decision for the keys it lets through.
+
+### Scratch study (code in `data/scratch_prefilter/`, not in the repository)
+
+Not logged in `experiment-log.md`. Offline request sequences, stationary, seeds
+1101 to 1108, 60,000 requests, warm-up 20,000, capacity 250, an LRU replay
+checked against `simulate_lru`. The derived latency is a calculation from
+the Experiment 6 parts (hit 0.071 ms, read 1.058 ms, other overhead 0.101 ms,
+model call 2.015 ms) and an assumed 0.019 ms for the cheap check (the
+measured decision of the in-process rule). The bar was fixed before the run:
+mean hit rate at most 0.2 points below the full model and at most 5% of the
+misses still calling the model.
+
+| variant     | hit % | gate minus full model, mean (worst seed) | misses calling the model | derived server mean |
+| ----------- | ----- | ---------------------------------------- | ------------------------ | ------------------- |
+| LRU         | 42.98 |                                          |                          |                     |
+| rule k=6    | 55.39 |                                          |                          |                     |
+| full model  | 55.59 |                                          | 100.0%                   | 1.449 ms            |
+| gate 1      | 55.59 | -0.00 (-0.01)                            | 53.8%                    | 1.039 ms            |
+| gate 2      | 55.72 | +0.13 (+0.04)                            | 25.9%                    | 0.790 ms            |
+| gate 3      | 55.75 | +0.15 (+0.05)                            | 12.3%                    | 0.669 ms            |
+| gate 4      | 55.79 | +0.20 (+0.14)                            | 5.6%                     | 0.610 ms            |
+| gate 5      | 55.52 | -0.07 (-0.17)                            | 2.4%                     | 0.585 ms            |
+| gate 6      | 54.49 | -1.10 (-1.28)                            | 1.1%                     | 0.585 ms            |
+| gate 8      | 51.33 | -4.26 (-4.62)                            | 0.3%                     | 0.612 ms            |
+| gate 10     | 48.06 | -7.54 (-8.32)                            | 0.1%                     | 0.647 ms            |
+
+Gate 5 is the one with the fewest model calls whose hit rate stayed within
+the bar; gate 4 keeps a higher hit rate but 5.6% of the misses still call the
+model, above the 5% limit. Gates 2 to 4 even had a higher hit rate than the
+full model, so the model admits some rarely requested keys that do not help
+the cache (an observation, not examined further). The study also showed that
+gate 5 is almost the in-process rule with k = 5 followed by the model: its
+hit rate is 0.13 points above the rule's.
+
+### Results
+
+Logged as Experiment 7 in `experiment-log.md`: the decision cost fell from
+2.015 to 0.088 ms per miss, and the ML policy was faster than no cache (0.49
+ms) and LRU (0.06 ms) on the server side on all 3 seeds, but slower than the
+rule (0.03 ms) and LFU (0.05 ms) on all 3 seeds, with a server-side p99 of
+3.5 ms against about 1.5 ms for the others.
+
+### Trade-offs / Limitations
+
+- On the local database the ML policy does not beat the best simple
+  baselines. Its hit-rate lead over the rule is about 0.1 to 0.3 points, and
+  the gate leaves little that the model decides beyond what the rule would.
+- The gate value was chosen on offline sequences, which ignore timing; it
+  was not tuned on the service. It depends on the workload and the capacity
+  (the model is trained for one capacity), and should be chosen again when
+  they change.
+- The model calls that remain are expensive and spaced out, which is the
+  pattern in which a call was slower in earlier measurements ("ML Decision
+  Latency Depends on the Call Pattern"). The p99 shows the cost. The share of
+  misses that still call the model was not counted from the logs.
+- The predicted server mean (0.585 ms) was 0.04 ms below the measured one.
+- Revisit when the decision can be moved off the response path (an
+  asynchronous decision), when the model is scored in-process or over a
+  cheaper transport, or when a slower database can be emulated, which is the
+  regime where a model that costs about 2 ms per call could pay off against
+  LFU.
