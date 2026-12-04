@@ -31,6 +31,14 @@ type Decider interface {
 	Decide(ctx context.Context, key string, features Features) (types.CacheDecision, error)
 }
 
+// quickDecider is implemented by a Decider that can answer some or all
+// cases in-process, without I/O. DecideQuick reports done=false when the
+// case needs the full Decide call. Manager skips the timeout context for
+// the cases a quickDecider answers itself.
+type quickDecider interface {
+	DecideQuick(features Features) (decision types.CacheDecision, done bool)
+}
+
 // PostFetcher loads a post's JSON bytes by key. *store.Store
 // implements it; tests can substitute a fake.
 type PostFetcher interface {
@@ -48,8 +56,10 @@ type Manager struct {
 	policy string // "lru", "lfu", "ml", "rule", or "none" (no cache)
 
 	// decider and tracker are only used by the policies that admit
-	// through a Decider ("ml" and "rule")
+	// through a Decider ("ml" and "rule"). quick is the same decider
+	// seen as a quickDecider, or nil if it is not one.
 	decider   Decider
+	quick     quickDecider
 	tracker   *features.Tracker
 	mlTimeout time.Duration
 
@@ -106,6 +116,7 @@ func NewManager(
 		ttlExpiry: make(map[string]time.Time),
 		stopCh:    make(chan struct{}),
 	}
+	m.quick, _ = dec.(quickDecider)
 
 	if usesDecider(policy) {
 		go m.expiryCleanupLoop(expiryCleanupInterval)
@@ -135,10 +146,12 @@ func (m *Manager) Get(ctx context.Context, key string) ([]byte, error) {
 	status := types.StatusMiss
 	var source string
 	var fetchMs, decisionMs float64
+	var meta cachedMeta
 	if hit {
 		status = types.StatusHit
 		m.hits.Add(1)
 		source = "cache-hit"
+		meta = decodeMeta(value)
 	} else {
 		fetchStart := time.Now()
 		fetched, err := m.posts.GetPost(ctx, key)
@@ -148,10 +161,12 @@ func (m *Manager) Get(ctx context.Context, key string) ([]byte, error) {
 		fetchMs = float64(time.Since(fetchStart).Microseconds()) / 1000.0
 		value = fetched
 		m.misses.Add(1)
-		source, decisionMs = m.admit(ctx, key, value, stats, start)
+		// The post is decoded once per request: admit and the log line
+		// below both use this result.
+		meta = decodeMeta(value)
+		source, decisionMs = m.admit(ctx, key, value, meta, stats, start)
 	}
 
-	meta := decodeMeta(value)
 	latencyMs := float64(time.Since(start).Microseconds()) / 1000.0
 	m.logger.Log(types.NewLogEntry(start, key, status, latencyMs, len(value), meta.QueryType, source).WithTimings(fetchMs, decisionMs))
 
@@ -159,12 +174,12 @@ func (m *Manager) Get(ctx context.Context, key string) ([]byte, error) {
 }
 
 // admit applies the configured policy's admission rule to a freshly
-// fetched value. Only called on a miss. Returns a string identifying
-// what made the decision — the policy name for lru/lfu/none, or the
-// decider's own source for ml and rule (see LogEntry.Source) — so the caller
-// can log it, and the time in milliseconds spent waiting for the
-// decider (0 for the other policies).
-func (m *Manager) admit(ctx context.Context, key string, value []byte, stats features.WindowStats, now time.Time) (string, float64) {
+// fetched value, whose decoded metadata is meta. Only called on a miss.
+// Returns a string identifying what made the decision — the policy name
+// for lru/lfu/none, or the decider's own source for ml and rule (see
+// LogEntry.Source) — so the caller can log it, and the time in
+// milliseconds spent waiting for the decider (0 for the other policies).
+func (m *Manager) admit(ctx context.Context, key string, value []byte, meta cachedMeta, stats features.WindowStats, now time.Time) (string, float64) {
 	switch m.policy {
 	case "lru", "lfu", "none":
 		// For "none" the underlying cache discards the value.
@@ -172,7 +187,6 @@ func (m *Manager) admit(ctx context.Context, key string, value []byte, stats fea
 		return m.policy, 0
 
 	case "ml", "rule":
-		meta := decodeMeta(value)
 		feat := Features{
 			Frequency1Min:   stats.Frequency1Min,
 			Frequency5Min:   stats.Frequency5Min,
@@ -205,8 +219,16 @@ func (m *Manager) admit(ctx context.Context, key string, value []byte, stats fea
 // decide calls the Decider with the project's fixed timeout, enforced
 // independently of whatever timeout ctx already carries, so a slow ML
 // service can't hold up requests from the cache entirely. On any
-// error it falls back to admitting the key without a TTL.
+// error it falls back to admitting the key without a TTL. A decider
+// that answers the case in-process (see quickDecider) is asked first,
+// so those cases do not pay for creating a timeout context.
 func (m *Manager) decide(ctx context.Context, key string, feat Features) types.CacheDecision {
+	if m.quick != nil {
+		if decision, done := m.quick.DecideQuick(feat); done {
+			return decision
+		}
+	}
+
 	dctx, cancel := context.WithTimeout(ctx, m.mlTimeout)
 	defer cancel()
 

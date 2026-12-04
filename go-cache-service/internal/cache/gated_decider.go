@@ -24,11 +24,20 @@ func NewGatedDecider(next Decider, minFrequency int) *GatedDecider {
 	return &GatedDecider{next: next, minFrequency: minFrequency}
 }
 
+// DecideQuick rejects the key if it is below the gate. It reports
+// done=false for a key that has to go to the wrapped Decider.
+func (g *GatedDecider) DecideQuick(f Features) (types.CacheDecision, bool) {
+	if f.Frequency1Min < g.minFrequency {
+		return types.CacheDecision{Admit: false, TTL: 0, Source: GateSource}, true
+	}
+	return types.CacheDecision{}, false
+}
+
 // Decide rejects the key if it is below the gate and otherwise returns
 // the wrapped Decider's decision and error unchanged.
 func (g *GatedDecider) Decide(ctx context.Context, key string, f Features) (types.CacheDecision, error) {
-	if f.Frequency1Min < g.minFrequency {
-		return types.CacheDecision{Admit: false, TTL: 0, Source: GateSource}, nil
+	if decision, done := g.DecideQuick(f); done {
+		return decision, nil
 	}
 	return g.next.Decide(ctx, key, f)
 }
