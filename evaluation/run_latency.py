@@ -69,6 +69,7 @@ class Settings:
     capacity: int = 250
     rule_k: int = 6
     ml_gate_min_frequency: int = 0
+    ml_async_queue: int = 0
     keep_alive: bool = True
     go_port: int = 8080
     ml_port: int = 50051
@@ -209,6 +210,7 @@ def service_env(spec: RunSpec, s: Settings, tools: Tools, log_path: Path) -> dic
     })
     if spec.policy == "ml":
         env["CACHEPILOT_CACHE_ML_GATE_MIN_FREQUENCY"] = str(s.ml_gate_min_frequency)
+        env["CACHEPILOT_CACHE_ML_ASYNC_QUEUE"] = str(s.ml_async_queue)
     env.update(tools.extra_env)
     return env
 
@@ -240,6 +242,7 @@ def run_one(spec: RunSpec, s: Settings, tools: Tools) -> dict:
                   "burst_share": s.burst_share if spec.condition == "burst" else None,
                   "rule_k": s.rule_k if spec.policy == "rule" else None, "keep_alive": s.keep_alive,
                   "ml_gate_min_frequency": s.ml_gate_min_frequency if spec.policy == "ml" else None,
+                  "ml_async_queue": s.ml_async_queue if spec.policy == "ml" else None,
                   "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
                   "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "ml_started": False,
                   "error": None, "go_clean_exit": False}
@@ -363,6 +366,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--rule-k", type=int, default=6)
     p.add_argument("--ml-gate-min-frequency", type=int, default=0,
                    help="ml policy only: reject keys seen fewer times in the last minute without calling the model; 0 is off")
+    p.add_argument("--ml-async-queue", type=int, default=0,
+                   help="ml policy only: decide the keys that need the model in the background, with a queue of this many pending decisions; 0 is off")
     p.add_argument("--no-keep-alive", action="store_true")
     p.add_argument("--order-seed", type=int, default=7)
     p.add_argument("--go-port", type=int, default=8080)
@@ -379,11 +384,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise SystemExit("evaluation seeds must be >= 1000 (training uses 42 and 142)")
     if args.ml_gate_min_frequency < 0:
         raise SystemExit("--ml-gate-min-frequency must be >= 0")
+    if args.ml_async_queue < 0:
+        raise SystemExit("--ml-async-queue must be >= 0")
     schedule = build_schedule(args.seeds, args.conditions, args.policies, args.order_seed)
     s = Settings(campaign=args.campaign.resolve(), requests=args.requests, rps=args.rps, zipf=args.zipf,
                  burst_share=args.burst_share, capacity=args.capacity, rule_k=args.rule_k,
                  keep_alive=not args.no_keep_alive, go_port=args.go_port, ml_port=args.ml_port,
-                 ml_gate_min_frequency=args.ml_gate_min_frequency)
+                 ml_gate_min_frequency=args.ml_gate_min_frequency,
+                 ml_async_queue=args.ml_async_queue)
 
     per_run = args.requests / args.rps + SECONDS_OVERHEAD_PER_RUN
     print(f"{len(schedule)} runs of {args.requests} requests, about {len(schedule) * per_run / 60:.0f} min in total")

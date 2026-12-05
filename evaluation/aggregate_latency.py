@@ -66,6 +66,11 @@ def load_run(run_dir: Path) -> dict:
     """Loads everything the checks and metrics need from one run folder."""
     meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
     server, bad = read_jsonl(run_dir / "service.jsonl")
+    if meta.get("ml_async_queue"):
+        # With background decisions the log line of a miss is written after
+        # its decision, so lines can come out of request order; the timestamp
+        # is the start of the request and restores the order (the sort is stable).
+        server = sorted(server, key=lambda r: r.get("timestamp", 0))
     result_files = sorted(run_dir.glob("run_*/results.jsonl"))
     client = read_jsonl(result_files[0])[0] if len(result_files) == 1 else []
 
