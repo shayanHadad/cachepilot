@@ -634,3 +634,27 @@ sequence no longer equals the sequential simulation.
 **Revisit if:** A concurrent open-loop generator is built and its effect on
 the hit rate is measured, or a real slower database (a separate machine or a
 network delay) becomes available.
+
+---
+
+## Recording Background Decisions in a Separate File
+
+**Date:** 2026-12-05
+
+**Rejected alternative:** Writing each request's log line when the response is
+sent, with a provisional source, and writing the result of the background
+decision to a second file keyed by request order.
+
+**Why it was considered:** The request log would stay in request order and its
+`latency_ms` would be exact, and the work done after the response would be
+kept apart from the work done before it.
+
+**Why it was rejected:** It needs a second log format and changes in three
+places: the data written by the service, the runner (which has to collect the
+second file) and the aggregator (which has to join the two files to learn the
+model name and the share of fallbacks). Writing the line from the worker keeps
+the source, the model name and the share of fallbacks in one line as before,
+and needs only a stable sort by timestamp in the aggregator.
+
+**Revisit if:** Another consumer needs the log in request order, or the
+duration of the background decision has to be recorded for each request.

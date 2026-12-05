@@ -2354,3 +2354,183 @@ rule (0.03 ms) and LFU (0.05 ms) on all 3 seeds, with a server-side p99 of
   cheaper transport, or when a slower database can be emulated, which is the
   regime where a model that costs about 2 ms per call could pay off against
   LFU.
+
+> **Update:** the p99 of 3.5 ms and the deficit of 0.03 to 0.05 ms to the rule
+> and LFU measured here fell with cheaper per-request work (a scratch
+> campaign on one seed) and with the model decision made in the background
+> (Experiment 8): the ML policy was then faster than no cache, LRU and LFU on
+> all 3 seeds and level with the rule, with a p99 of 1.38 ms. See "Admission
+> Decisions Off the Response Path (Experiment 8)".
+
+---
+
+## Cheaper Per-Request Work in the Tracker and the Manager (Scratch Measurements)
+
+### Problem
+
+After the frequency gate (Experiment 7) the ML policy was still 0.03 ms
+slower than the rule and 0.05 ms slower than LFU on the server side. From the
+measured parts of that campaign, the policies that use the access tracker
+(`rule` and `ml`) paid more per request than `lru` and `lfu` also for hits
+(0.077 ms against 0.053 ms) and for the rest of a miss (0.087 ms against 0.054
+ms), and the in-process rule's decision took 0.021 ms although it only
+compares two integers.
+
+### Decision
+
+Three changes that keep the behavior (the first and the third have tests):
+
+- `features.Tracker`: the one-minute count is found by binary search on the
+  sorted history instead of a scan, the mean inter-arrival gap is the span
+  between the first and the last timestamp divided by the number of gaps
+  instead of a sum of gaps, and `Observe` prunes the history once before it
+  computes the statistics.
+- `Manager.Get` decodes the post metadata once per request and passes it to
+  `admit`; before, the ML and rule policies decoded it twice on a miss.
+- Deciders that can answer in-process (the gate and the rule) implement an
+  internal `quickDecider` (`DecideQuick`). The manager asks it first and
+  creates the timeout context only for the cases that need the full call, so
+  a gate rejection or a rule decision creates no context.
+
+### Why
+
+Scratch measurements on the project machine (Go benchmarks and a paced test
+that are in the repository as `*_bench_test.go` and
+`paced_overhead_test.go`; means in microseconds; not logged as experiments):
+
+| operation                              | back to back | 10 ms busy wait | 10 ms sleep |
+| -------------------------------------- | ------------ | --------------- | ----------- |
+| `Observe` (Zipf 0.9, history about 290) | 2.99         | 5.03            | 17.98       |
+| `decodeMeta` (a post of 500 bytes)     | 3.93         | 12.86           | 54.85       |
+| timeout context and a gate rejection   | 0.71         | 7.90            | 18.30       |
+| `isExpired`                            | 0.06         | 0.28            | 1.17        |
+| the four together                      | 7.69         | 26.07           | 92.30       |
+
+- The service receives a request every 10 ms. The cost per request that is
+  specific to the tracker policies, calculated from this table with a miss
+  share of 0.447, is about 5 us back to back, 14.5 us after a busy wait and 51
+  us after a sleep; calculated from the measured parts of Experiment 7 it is
+  about 37 us, between the last two. The rule's decision measured in the
+  service (0.021 ms) matches the timeout context and gate after a sleep (18.3
+  us), not the 0.7 us back to back.
+- Benchmark of the tracker (back to back): `Observe` went from 2,967 to 226
+  ns, `computeStats` on 300 and on 2,000 timestamps from 2,609 and 17,286 ns to
+  62 and 72 ns. The mean history of a request is about 290 timestamps.
+- A randomized test compares the new `Observe` with the original
+  implementation on 300 sequences of 400 accesses (ties, exact window
+  boundaries, gaps that empty the history): counts and recency are equal and
+  the mean gap agrees within 1e-9.
+- A scratch campaign (not logged; `lfu`, `rule` and `ml` on seed 1001, so only
+  an indication) after these changes: the rule's decision fell from 0.021 ms
+  to under 0.0005 ms, and the server-side mean of the ML policy minus that of
+  LFU fell from +0.048 ms (Experiment 7, mean of 3 seeds) to +0.029 ms; what
+  was left was the model call (0.064 ms per miss).
+
+### Trade-offs / Limitations
+
+- Back-to-back benchmarks understate the cost in the service by 3 to 14
+  times. The cause of the slowdown after an idle gap (processor frequency and
+  idle states, or cold caches) was not established: the busy wait, which keeps
+  the processor awake, was still 3.4 times slower than back to back.
+- The binary search relies on the history being sorted, as `prune` already
+  did. With concurrent requests, timestamps taken before the tracker's lock
+  could be appended a few microseconds out of order; the experiments send
+  requests one at a time.
+- The mean inter-arrival gap differs from the old sum of float gaps in the
+  last digits.
+- The first metadata decode, which every policy pays, was left as it is: it
+  cannot change the ranking of the policies.
+- Revisit if the tracker windows become configurable, if requests arrive
+  concurrently in an experiment, or if the cost after an idle gap is examined
+  directly.
+
+---
+
+## Admission Decisions Off the Response Path (Experiment 8)
+
+### Problem
+
+With the gate (Experiment 7) about 3.5% of the misses still waited about 2 ms
+for the model. That left the server-side p99 of the ML policy at 3.5 ms
+against about 1.5 ms for the other policies and cost the mean about 0.03 ms
+(a calculation: 0.064 ms per miss in a scratch campaign, times the miss
+share).
+
+### Decision
+
+- `Manager.EnableAsyncDecisions(queueSize)`, for the `ml` policy only, switched
+  on by `cache.ml_async_queue` (environment variable
+  `CACHEPILOT_CACHE_ML_ASYNC_QUEUE`; the default 0 is off and a negative value
+  is refused). A miss that the decider cannot answer in-process (a key above
+  the gate) is answered to the client at once. A single background worker
+  decides it, in queue order, with the usual 8 ms timeout on a fresh context
+  (the request's context is gone by then), and admits the key if the decision
+  says so. Gate rejections and the rule's decisions stay on the response path.
+- The queue is bounded (256 in Experiment 8). If it is full, the key is
+  admitted at once with source `fallback-lru`, the same outcome as a failing
+  decider, so the aggregator's limit of 1% of the misses covers it.
+- The request's log line is written by the worker with the real source (the
+  model name or `fallback-lru`) and the `latency_ms` of the response.
+  `decision_ms` is the time spent waiting for a decision on the response path,
+  so it is about 0 for a background decision. `latency_ms` excludes the
+  hand-over to the worker (a channel send).
+- `Manager.Close` finishes every queued decision before it returns, so every
+  log line is written before the logger closes (`main.go` closes the manager
+  first). The HTTP server must be stopped first: a request queued after `Close`
+  is not decided.
+- Tools: `run_latency.py --ml-async-queue N` (given to the Go service for `ml`
+  runs only and recorded in `campaign.json` and `meta.json`, so a resumed
+  campaign cannot change it). `aggregate_latency.py` sorts the server log of a
+  run with a queue by timestamp (a stable sort) before it compares the keys,
+  because the log lines of background decisions can come after the lines of
+  later requests; other runs are untouched. `compare_real.py` does not model
+  the gate or the delay and must not be used on such a run.
+
+### Why
+
+- The model call was the expensive part and its result is not needed to
+  answer the client: the next request for the same key arrives about 10 ms
+  later at 100 requests per second, and a decision takes about 2 ms. Moving
+  the call off the response path takes it out of the latency without changing
+  what the model decides.
+- One worker keeps the decisions in order, which makes runs reproducible, and
+  at 100 requests per second only about 1.6 decisions per second are needed.
+- The log line written by the worker keeps the source, the model name and the
+  share of fallbacks in one line as before. The alternative is in
+  `rejected-alternatives.md` ("Recording Background Decisions in a Separate
+  File").
+
+### Results
+
+Logged as Experiment 8 in `experiment-log.md`: 15 valid runs; the server-side
+mean of the ML policy was 0.530 ms, below `none` (1.046), `lru` (0.656) and
+`lfu` (0.554) on all 3 seeds and level with the rule (0.527; faster on 2 of 3
+seeds, 0.003 ms slower on average, which counts as parity); the p99 fell to
+1.381 ms (3.511 ms in Experiment 7). The hit rate was 55.3%, as before. A
+scratch campaign on seed 1001 before the formal run (not logged) gave the ML
+policy minus LFU at -0.025 ms.
+
+### Trade-offs / Limitations
+
+- A key is admitted a little later (a model call of about 2 ms plus waiting
+  in the queue), and a repeated request inside that time is a miss. At 100
+  requests per second the hit rate did not change at the printed precision
+  (55.3% in Experiments 6, 7 and 8, mean over 3 seeds); at a higher request
+  rate, or with several requests for one key in flight, it could. The sequence
+  of hits and misses no longer equals the sequential simulation exactly.
+- The duration of a background decision is not recorded, only its source, so
+  a slow model shows up only as timeouts (`fallback-lru`).
+- Not tested: a request rate above 100 per second, concurrent clients, a
+  queue that fills up under load, a shutdown with a long queue (draining takes
+  at most the queue size times the 8 ms timeout, a calculation of about 2 s for
+  256).
+- The model's own lead over the rule is about 0.1 points. The background
+  decision removes the cost but not that limit, so the ML policy and the rule
+  are level.
+- The lines of the request log can be out of request order in these runs. The
+  number of such lines was not counted in the formal run (0 in a 3,000-request
+  pilot). A consumer that assumes log order, for example the offline data
+  pipeline, must sort by timestamp first.
+- Revisit if the request rate or the number of clients grows, if the model
+  gets slower (more timeouts), if the model is scored in-process, or if a
+  consumer needs the log in request order.
