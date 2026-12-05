@@ -65,3 +65,29 @@ func TestRuleThresholdEnvOverride(t *testing.T) {
 		t.Fatalf("rule_min_frequency = %d, want 4", cfg.Cache.RuleMinFrequency)
 	}
 }
+
+// TestValidateRejectsNegativeAsyncQueue checks that the queue size of the
+// background decisions cannot be negative, and that 0 (off) is accepted.
+func TestValidateRejectsNegativeAsyncQueue(t *testing.T) {
+	cfg := validConfig()
+	cfg.Cache.MLAsyncQueue = -1
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("ml_async_queue -1 was accepted")
+	}
+
+	cfg.Cache.MLAsyncQueue = 0
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("ml_async_queue 0 rejected: %v", err)
+	}
+}
+
+// TestAsyncQueueEnvOverride checks that CACHEPILOT_CACHE_ML_ASYNC_QUEUE
+// reaches the configuration.
+func TestAsyncQueueEnvOverride(t *testing.T) {
+	t.Setenv("CACHEPILOT_CACHE_ML_ASYNC_QUEUE", "256")
+	cfg := validConfig()
+	applyEnvOverrides(&cfg)
+	if cfg.Cache.MLAsyncQueue != 256 {
+		t.Fatalf("ml_async_queue = %d, want 256", cfg.Cache.MLAsyncQueue)
+	}
+}

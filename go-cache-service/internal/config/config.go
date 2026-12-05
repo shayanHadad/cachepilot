@@ -46,6 +46,12 @@ type CacheConfig struct {
 	// than this many times in the last minute. 0 turns the gate off.
 	// Other policies ignore it.
 	MLGateMinFrequency int `yaml:"ml_gate_min_frequency"`
+	// MLAsyncQueue, when above 0, makes the "ml" policy decide the keys
+	// that need the ML service in the background, with a queue of this
+	// many pending decisions, so the response does not wait for the
+	// model. 0 keeps the decision on the response path. Other policies
+	// ignore it.
+	MLAsyncQueue int `yaml:"ml_async_queue"`
 }
 
 // MLServiceConfig holds settings for calling the ML decision service over gRPC.
@@ -182,6 +188,11 @@ func applyEnvOverrides(cfg *Config) {
 			cfg.Cache.MLGateMinFrequency = n
 		}
 	}
+	if v := os.Getenv("CACHEPILOT_CACHE_ML_ASYNC_QUEUE"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			cfg.Cache.MLAsyncQueue = n
+		}
+	}
 	if v := os.Getenv("CACHEPILOT_MLSERVICE_GRPC_ADDR"); v != "" {
 		cfg.MLService.GRPCAddr = v
 	}
@@ -219,6 +230,10 @@ func (c *Config) Validate() error {
 
 	if c.Cache.MLGateMinFrequency < 0 {
 		return fmt.Errorf("cache.ml_gate_min_frequency must be >= 0, got %d", c.Cache.MLGateMinFrequency)
+	}
+
+	if c.Cache.MLAsyncQueue < 0 {
+		return fmt.Errorf("cache.ml_async_queue must be >= 0, got %d", c.Cache.MLAsyncQueue)
 	}
 
 	if c.MLService.TimeoutMs < 5 || c.MLService.TimeoutMs > 10 {

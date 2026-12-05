@@ -35,7 +35,6 @@ func main() {
 
 // run does the actual work and returns an error instead of calling
 // os.Exit directly.
-// that.
 func run() error {
 	cfg, err := config.Load("config.yaml")
 	if err != nil {
@@ -115,7 +114,17 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("creating cache manager: %w", err)
 	}
+	// Close runs before the ML client and the logger are closed (defers
+	// run in reverse order), so queued background decisions finish and
+	// log first.
 	defer mgr.Close()
+
+	if queue := cfg.Cache.MLAsyncQueue; queue > 0 && cfg.Cache.Policy == "ml" {
+		if err := mgr.EnableAsyncDecisions(queue); err != nil {
+			return fmt.Errorf("enabling asynchronous decisions: %w", err)
+		}
+		log.Printf("ML decisions run in the background (queue of %d): responses do not wait for the model", queue)
+	}
 
 	return serve(ctx, cfg.Server.Port, mgr)
 }
