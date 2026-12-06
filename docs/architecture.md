@@ -1980,6 +1980,28 @@ miss.
 > the server side on all 3 seeds, but not the rule or LFU, so the claim holds
 > against the first two baselines only.
 
+> **Update:** the response-time claim was measured a third time after the
+> per-request work was made cheaper and the model decision was moved to a
+> background worker (Experiment 8; see "Admission Decisions Off the Response
+> Path (Experiment 8)"). On all 3 seeds the ML policy was faster than no cache
+> (-0.516 ms), LRU (-0.126 ms) and LFU (-0.0235 ms) on the server side, and level
+> with the rule (+0.003 ms, faster on 2 of 3 seeds, which is parity). Its p99
+> (1.381 ms) was the lowest of the five policies. The claim therefore holds
+> against no cache, LRU and LFU, and the ML policy and the rule are equivalent
+> on response time.
+
+> **Update:** the lead over the best simple rule is small everywhere it was
+> measured: about 0.1 to 0.4 points of hit rate on the real service, not the
+> 0.6 to 0.7 points of the offline short-window comparison. A ceiling
+> calculation shows that on the stationary Zipf workload no admission policy
+> could gain more than about 1.5 points (0.016 ms) over the rule (see "A Ceiling
+> on Admission Policies Under Independent Requests (Calculation and
+> Re-analysis)"). A scratch study on real Twitter cache traces found 3.5 to 3.8
+> points of room for an oracle, but the model used 0.00 to 0.39 points of it (see
+> "Real Production Traces (Twitter Cache Traces, Scratch Study)"). The
+> conclusion about the rule is therefore a measured parity, not an open
+> question.
+
 ### Trade-offs / Limitations
 
 - The burst code, the burst metrics work and the viral-traffic questions
