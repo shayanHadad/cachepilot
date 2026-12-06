@@ -658,3 +658,27 @@ and needs only a stable sort by timestamp in the aggregator.
 
 **Revisit if:** Another consumer needs the log in request order, or the
 duration of the background decision has to be recorded for each request.
+
+---
+
+## A Synthetic Popularity-Drift Generator Instead of Real Traces
+
+**Date:** 2026-12-06
+
+**Rejected alternative:** Extending the workload generator with popularity
+that changes in time, to find a workload where the model has room over the
+frequency rule.
+
+**Why it was considered:** It is the direct way to add the missing property to
+the synthetic workload, and the generator already produces a plan from a seed.
+
+**Why it was rejected:** The amount and the speed of the drift would be chosen
+by us, so the result would only show that the model works under our own
+assumption, and the model would have to be trained on the same generator.
+Public production traces (the Twitter cache traces) answer the same question
+without that choice, and were used instead (see "Real Production Traces
+(Twitter Cache Traces, Scratch Study)" in `architecture.md`).
+
+**Revisit if:** The public traces turn out to be unusable (for example no
+access to the data), or a controlled amount of drift is needed to measure how
+the model's advantage grows with it.

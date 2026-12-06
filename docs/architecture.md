@@ -2534,3 +2534,173 @@ policy minus LFU at -0.025 ms.
 - Revisit if the request rate or the number of clients grows, if the model
   gets slower (more timeouts), if the model is scored in-process, or if a
   consumer needs the log in request order.
+
+---
+
+## A Ceiling on Admission Policies Under Independent Requests (Calculation and Re-analysis)
+
+### Problem
+
+After Experiment 8 the ML policy and the in-process rule were level (0.530
+against 0.527 ms on the server side) and the aim was to make the ML policy
+clearly better than the rule as well. The question was whether any admission
+policy can be clearly better on this workload.
+
+### Decision
+
+No change to the system. The limit was calculated, checked against a log, and
+the Experiment 8 runs were analysed again with other warm-ups. This is a
+scratch analysis, not an experiment.
+
+### Why
+
+- With independent requests and a fixed Zipf distribution, the best any
+  admission policy can do is to keep the most popular keys; no dynamic policy
+  does better on average. For Zipf 0.9, 5,000 posts and capacity 250 their
+  share of the requests is 56.71% (a calculation that assumes a plain Zipf over
+  the rank). The share of the 250 most requested keys in one 30,000-request log
+  of Experiment 8 was 57.22%, a little higher, as expected when the top keys
+  are chosen on the same sample.
+- In the measured window the ML policy reached 55.3%, the rule 55.2%, LFU
+  52.8% and LRU 43.5%. A perfect policy could therefore gain about 1.5 points
+  over the rule, which is 0.016 ms at the measured read of 1.067 ms and less
+  than the parity limit of 0.02 ms.
+- Re-analysis of the Experiment 8 runs with an earlier start of the measured
+  window (chosen after seeing the results, so not a bar). Mean over 3 seeds,
+  server-side mean in ms and hit rate:
+
+| warm-up (requests) | ML hit | rule hit | LFU hit | ML minus rule      | ML minus LFU (difference of the printed means) |
+| ------------------ | ------ | -------- | ------- | ------------------ | ---------------------------------------------- |
+| 2,500              | 52.4%  | 51.5%    | 52.2%   | -0.0019, 2/3 seeds | about -0.002                                   |
+| 5,000              | 53.3%  | 52.6%    | 52.4%   | -0.0013, 2/3 seeds | about -0.009                                   |
+| 10,000             | 54.4%  | 53.8%    | 52.7%   | -0.0013, 2/3 seeds | about -0.018                                   |
+| 20,000 (Exp. 8)    | 55.3%  | 55.2%    | 52.8%   | +0.0030, 2/3 seeds | -0.0235, 3/3 seeds                             |
+
+The ML policy is level with the rule in every window. Its hit-rate lead in the
+shorter windows (0.6 to 0.9 points) did not show in latency, because the
+measured MongoDB read of the rule runs was about 0.013 ms shorter than that of
+the ML runs, which cancels most of 0.006 to 0.010 ms (a calculation). The
+margin over LFU grows with the window because LFU reaches its hit rate later.
+
+### Trade-offs / Limitations
+
+- The ceiling holds for independent requests and a fixed popularity. It says
+  nothing about workloads whose popularity changes in time; see "Real
+  Production Traces (Twitter Cache Traces, Scratch Study)".
+- The difference between the ML policy and the rule is smaller than the
+  variation of the measured read time between runs (about 0.01 ms), so even a
+  real hit-rate lead of 0.1 to 0.4 points could not be told apart from noise
+  with 3 seeds.
+- Revisit if the workload changes (popularity drift), where a model could have
+  room that a fixed-window rule does not.
+
+---
+
+## Real Production Traces (Twitter Cache Traces, Scratch Study)
+
+### Problem
+
+On the stationary synthetic workload nothing can be clearly better than the
+frequency rule (previous entry), and a synthetic workload with popularity drift
+would test an assumption of our own. The question was whether a public
+production trace gives an admission model room that the synthetic workload
+does not.
+
+### Decision
+
+A scratch study, offline, in two stages with bars fixed before each run, so
+that no service campaign is spent on a workload where the model cannot win. The
+code is in `data/scratch_trace/` (not in the repository, like the other
+scratch studies).
+
+- Data: the Twitter cache traces (Twemcache, 54 clusters, one week each, open
+  under CC-BY, published with the OSDI 2020 analysis of Twitter's in-memory
+  caches). Clusters 52, 24 and 44 were chosen before any data was seen: 52 is
+  on the list the trace authors recommend for admission and eviction studies, 24
+  and 44 follow it on that list (17 and 18 are marked as low miss ratio and were
+  skipped). The files are tens of gigabytes, so only the first 20 million read
+  requests (`get` and `gets`) of each were streamed.
+- Sampling: all requests of a key are kept when the key's hash falls under the
+  sampling rate, the highest rate that leaves at most 10,000 distinct keys. The
+  sampled requests are replayed in order at 100 requests per second, the
+  convention of the experiments (time is index / 100), so the window features
+  mean what they mean there. The trace's own timestamps are not used.
+- Capacity 5% of the distinct keys (the project's 250 of 5,000); 2% and 1% are
+  printed as a sensitivity check and are not part of the bars. The first 60% of
+  the sequence is the training period, the last 40% the test period; the model
+  is trained on each cluster with the project's own `labeling.py`,
+  `time_split.py` and `train.py`, and the rules' thresholds are chosen on the
+  validation tail like the model's.
+
+### Why
+
+Stage 1 asks how much room there is: an oracle that admits a missed key exactly
+when the training label says it will be requested again in time is compared
+with the best of LRU, LFU, the 1-minute rule and the 10-second rule. Bar: at
+least 2.0 points on at least 2 of 3 clusters, since a model cannot gain more
+than the oracle. Stage 2 asks whether the model uses that room: bar of at
+least 2.0 points over the best simple policy on at least 2 of 3 clusters
+(2 points are about 0.02 ms on the local database, the parity limit of the
+experiments).
+
+### Results
+
+The three traces (first 20 million reads; a calculation on the whole slice):
+
+| cluster | span of the slice | distinct keys | keys read once | Zipf exponent | top-1000 keys still in the top in the second half | loss of a fixed set from the first half | sampling rate, requests, keys |
+| ------- | ----------------- | ------------- | -------------- | ------------- | ------------------------------------------------- | --------------------------------------- | ----------------------------- |
+| 52      | 21 min            | 2.79 million  | 47.9%          | 0.79          | 86.6%                                             | 1.9 points                              | 1/500, 31,711, 5,576          |
+| 24      | 109 min           | 0.65 million  | 42.9%          | 0.90          | 81.9%                                             | 2.1 points                              | 1/100, 127,334, 6,433         |
+| 44      | 79 min            | 1.73 million  | 52.6%          | 0.89          | 78.2%                                             | 3.3 points                              | 1/200, 91,410, 8,961          |
+
+Popularity changes only mildly inside these slices.
+
+Stage 1, capacity 5%, hit rate on the test period (the bar is met on 3 of 3):
+
+| cluster | LRU    | LFU    | rule         | rule10       | oracle | oracle minus the best simple policy |
+| ------- | ------ | ------ | ------------ | ------------ | ------ | ----------------------------------- |
+| 52      | 68.89% | 66.47% | 65.08% (k=2) | 63.55% (k=2) | 72.69% | +3.80 points (LRU)                  |
+| 24      | 77.83% | 75.21% | 78.89% (k=4) | 78.61% (k=2) | 82.66% | +3.77 points (rule)                 |
+| 44      | 75.89% | 71.70% | 77.11% (k=2) | 76.58% (k=1) | 80.65% | +3.54 points (rule)                 |
+
+The room is 3.4 to 5.7 points at 2% and 1% as well, and about 2.5 times the
+1.5 points of the synthetic workload. On cluster 52 the simple admission rules
+are worse than plain LRU.
+
+Stage 2, capacity 5%, hit rate on the test period after the pipeline's
+right-censored rows are dropped (the bar is met on 0 of 3):
+
+| cluster | LRU    | LFU    | rule         | rule10       | model  | oracle | model minus the best simple policy | share of the oracle's room | test AUC |
+| ------- | ------ | ------ | ------------ | ------------ | ------ | ------ | ---------------------------------- | -------------------------- | -------- |
+| 52      | 69.44% | 66.95% | 65.36% (k=1) | 63.45% (k=1) | 69.44% | 73.20% | +0.00 points (LRU)                 | 0%                         | 0.877    |
+| 24      | 78.03% | 75.40% | 79.01% (k=1) | 78.79% (k=2) | 79.39% | 82.82% | +0.39 points (rule)                | 10%                        | 0.927    |
+| 44      | 76.34% | 72.22% | 77.55% (k=2) | 77.53% (k=2) | 77.67% | 81.04% | +0.12 points (rule)                | 3%                         | 0.946    |
+
+- At 2% and 1% the model's lead was +0.41 and +0.28 points on cluster 24, 0.00
+  and -0.17 on cluster 44, and 0.00 on cluster 52. On cluster 52 the model
+  learned to admit every miss (threshold 0.05), which is LRU.
+- The numbers of the two stages differ slightly because stage 2 drops the
+  requests whose label is not yet certain at the end of the sequence, like the
+  pipeline does.
+- Conclusion: there is room on real traces (3.5 to 3.8 points for an oracle),
+  but the project's model with its features uses at most a tenth of it and is
+  level with the best simple policy, as on the synthetic workload. No service
+  campaign was run.
+
+### Trade-offs / Limitations
+
+- A slice is the first 20 million reads of a one-week trace (21 to 109 minutes,
+  at a time of day that was not examined). Popularity may drift more over days.
+- The sampled trace is replayed at 100 requests per second; the real timing,
+  sizes and write requests are ignored, and the study is a hit-rate simulation
+  without latency.
+- The model had four useful features: `payload_size_kb` and `query_type` were
+  constants because the sampled trace keeps only the key. The trace also has
+  value sizes, client identifiers and key namespaces (for example the prefix of
+  the key), which the model never saw. That the oracle's room is mostly
+  information about the future that these features cannot hold is a hypothesis;
+  the high AUC (0.88 to 0.95) with a small gain is consistent with it.
+- There was no gate in stage 2, one capacity carries the bar, and the training
+  periods are small (19,000 to 76,000 rows).
+- Revisit if features beyond the key history (key namespace, value size) are
+  added to the model, or if a trace with strong popularity drift is available.
