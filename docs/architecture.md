@@ -2009,6 +2009,16 @@ miss.
 > was not used to choose anything (see "Richer Features and Training
 > Diagnostics on Real Traces (Scratch Study)").
 
+> **Update:** a learned eviction policy (a model chooses which cached key to
+> evict, every miss is admitted) was ahead of the best simple policy on real
+> traces in hit-rate simulation: +2.73 to +4.26 points on the three training
+> clusters and +6.16 points on a confirmation cluster fixed beforehand,
+> positive on 20 of 20 samples (see "Learned Eviction on Real Traces (Scratch
+> Study)"). The conclusions above about admission are unchanged. No
+> response-time claim follows from it: the simulation ignores writes, TTL and
+> value sizes, the cost of scoring candidates is unmeasured, and the service has
+> no hook for choosing an eviction victim.
+
 ### Trade-offs / Limitations
 
 - The burst code, the burst metrics work and the viral-traffic questions
