@@ -1,0 +1,32 @@
+runs: 15 valid, 0 invalid, 0 incomplete; measured window: requests after the first 20000
+
+[stationary] mean over seeds; latencies in ms (cl. = client side, sv. = server side)
+  policy  seeds  hit %  cl.mean  cl.p95  cl.p99  sv.mean  sv.p95  sv.p99  fetch  decide
+  lfu         3   52.8     5.09    8.86    9.41    2.105   4.829   5.069  4.350   0.000
+  lru         3   43.5     5.51    8.94    9.54    2.502   4.814   5.050  4.342   0.000
+  ml          3   55.3     5.04    8.72    9.35    2.010   4.768   5.001  4.381   0.000
+  none        3    0.0     7.47    8.97    9.57    4.399   4.853   5.136  4.351   0.000
+  rule        3   55.2     5.01    8.29    8.70    2.026   4.741   4.909  4.399   0.000
+
+  difference to 'none' on the same seeds, negative is faster:
+  policy  cl.mean  cl.p95  sv.mean   sv.p95  won sv.mean  won cl.mean
+  lfu      -2.380  -0.107  -2.2934  -0.0236          3/3          3/3
+  lru      -1.960  -0.025  -1.8968  -0.0393          3/3          3/3
+  ml       -2.438  -0.245  -2.3887  -0.0850          3/3          3/3
+  rule     -2.465  -0.677  -2.3732  -0.1117          3/3          3/3
+
+  derived from the measured parts (stationary, seeds [1001, 1002, 1003]), not a measurement:
+    policy  hit %  hit ms  read ms  other ms  decide ms  pred.sv.mean  meas.sv.mean
+    lfu      52.8   0.052    4.350     0.055      0.000        2.1053        2.1055
+    lru      43.5   0.049    4.342     0.052      0.000        2.5020        2.5020
+    ml       55.3   0.054    4.381     0.053      0.000        2.0098        2.0101
+    none      0.0   0.000    4.351     0.048      0.000        4.3988        4.3988
+    rule     55.2   0.054    4.399     0.052      0.000        2.0256        2.0256
+    the ML policy has a lower mean server latency than ... when the MongoDB read takes:
+      lfu    more than 0.02 ms
+      lru    more than 0.03 ms
+      none   more than 0.01 ms
+      rule   more than 0.36 ms
+    for comparison, the measured read time of the ML runs is 4.381 ms
+
+wrote data/latency_runs/exp09/report.json

@@ -1015,4 +1015,145 @@ sequential client at 100 requests per second and a local database; the
 model's hit-rate lead over the rule (about 0.1 points here) is too small to
 separate the two.
 
+---
+
+## Experiment 9 — Response time of the ML policy with a slower database (a fixed 3 ms wait on every MongoDB read)
+
+**Date:** 2026-12-07
+**Commit hash:** bf37174ef5e348bf2059b0ae67b331dfe071ad29 — recorded as `git`
+in all 15 `meta.json` files without a `+dirty` suffix, on a clean working
+tree. The Go service, the ML service, the model and the tools ran from this
+commit.
+
+**Parameters:**
+
+- Command: `python evaluation/run_latency.py --campaign
+  data/latency_runs/exp09 --ml-gate-min-frequency 5 --ml-async-queue 256
+  --read-delay-ms 3`, then `python evaluation/aggregate_latency.py
+  data/latency_runs/exp09 --out data/latency_runs/exp09/report.json`, with the
+  ML service virtual environment; the generator ran with `/usr/bin/python3`.
+  Campaign settings (including `read_delay_ms: 3`) and the run order are in
+  `campaign.json`.
+- Same as Experiment 8 in the workload and the protocol: 5,000 posts
+  (`post_ids_sha256`
+  `08fd32d78b4d6ad273206a3772952be28428b7a5b1e0e570a7370cc828fc8203`),
+  local MongoDB, policies `none`, `lru`, `lfu`, `rule` (k = 6) and `ml` (model
+  `lightgbm-40b5939e`, threshold 0.25, gate 5, background decisions with a
+  queue of 256), capacity 250, stationary workload, `zipf_param` 0.9, 100
+  requests per second, 30,000 requests per run, `--keep-alive`, seeds 1001 to
+  1003, `--order-seed 7` (the same order of policies inside each seed as in
+  Experiments 6 to 8), measured window the last 10,000 requests, and the same
+  validity rules.
+- The one change: every read of MongoDB by the service waits a fixed 3 ms
+  before it starts (`mongo.read_delay_ms`, set by
+  `CACHEPILOT_MONGO_READ_DELAY_MS`; the wrapper is `DelayedFetcher`; the runner
+  option is `--read-delay-ms`). It applies to all five policies, only to reads
+  of MongoDB (misses), and is part of `fetch_ms` in the log. It is a constant,
+  simulated read time with no network jitter. See "Response Time with a Slower
+  Database (Experiment 9)" in `architecture.md`.
+- A pilot of two runs of 3,000 requests (`none` and `ml`, seed 1001, not
+  logged) showed a mean `fetch_ms` of 4.22 ms, a client-side mean of 6.93 ms
+  for `none` and a client-side p99 of 9.4 to 9.5 ms against the 10 ms between
+  requests, and no invalid run.
+- System clock: synchronised (`yes`) before and after the campaign; the offsets
+  are in the local files `data/latency_runs/exp09/ntp_before.txt` and
+  `ntp_after.txt` and were not copied here. The after-snapshot was taken about
+  39 minutes after the last run ended (from the terminal timestamps), so it
+  says nothing about the time during the runs. The rate check passed in all 15
+  runs. The state of the machine before and after each run is recorded in
+  `meta.json` and was not changed.
+
+**Expectation and decision bars (written before the official run):**
+
+- Expectation (a calculation from the measured hit rates and server-side
+  means of Experiment 8 with a 3 ms longer read, assuming the read time is the
+  same for every policy; not a measurement): the server-side mean of the ML
+  policy minus `none` about -2.2 ms, minus `lru` about -0.48 ms, minus `lfu`
+  about -0.10 ms and minus the rule about 0.
+- Bar: every run valid; the server-side mean of the ML policy below those of
+  `none`, `lru` and `lfu` on each of the 3 seeds; the difference to the rule
+  within 0.02 ms (parity, whatever its sign). The noise level of 3 seeds had
+  not been estimated.
+- Limit stated beforehand: only differences inside this campaign are compared,
+  the wait is simulated and constant, and the experiment cannot show a lead of
+  the ML policy over the rule (their hit rates differ by about 0.1 points).
+
+**Raw result:**
+
+All 15 runs were valid on the first pass; no run was repeated. Mean over the
+3 seeds in the measured window, latencies in ms:
+
+| policy | hit rate | client mean | client p95 | client p99 | server mean | server p95 | server p99 | read (fetch) | decision |
+| ------ | -------- | ----------- | ---------- | ---------- | ----------- | ---------- | ---------- | ------------ | -------- |
+| none   | 0.0%     | 7.47        | 8.97       | 9.57       | 4.399       | 4.853      | 5.136      | 4.351        | 0.000    |
+| lru    | 43.5%    | 5.51        | 8.94       | 9.54       | 2.502       | 4.814      | 5.050      | 4.342        | 0.000    |
+| lfu    | 52.8%    | 5.09        | 8.86       | 9.41       | 2.105       | 4.829      | 5.069      | 4.350        | 0.000    |
+| rule   | 55.2%    | 5.01        | 8.29       | 8.70       | 2.026       | 4.741      | 4.909      | 4.399        | 0.000    |
+| ml     | 55.3%    | 5.04        | 8.72       | 9.35       | 2.010       | 4.768      | 5.001      | 4.381        | 0.000    |
+
+The `decision` column is the time spent waiting for a decision on the
+response path; it is 0 for the `ml` policy because the model is asked in the
+background.
+
+The ML policy against each other policy on the same seeds (negative: the ML
+policy is faster), with the seeds on which the ML policy was faster:
+
+| against | server mean     | server p95 | client mean    | client p95 |
+| ------- | --------------- | ---------- | -------------- | ---------- |
+| none    | -2.389 ms, 3/3  | -0.085 ms  | -2.438 ms, 3/3 | -0.245 ms  |
+| lru     | -0.492 ms, 3/3  | -0.046 ms  | -0.478 ms, 3/3 | -0.220 ms  |
+| lfu     | -0.095 ms, 3/3  | -0.061 ms  | -0.058 ms, 2/3 | -0.138 ms  |
+| rule    | -0.0155 ms, 2/3 | +0.027 ms  | +0.028 ms, 2/3 | +0.432 ms  |
+
+- Against the bar: met. Every run was valid; the server-side mean of the ML
+  policy was below `none`, `lru` and `lfu` on all 3 seeds, and 0.0155 ms below
+  the rule (faster on 2 of 3 seeds), which is within the parity limit of 0.02
+  ms.
+- Against the calculation: measured -2.389, -0.492, -0.095 and -0.016 ms
+  against the expected -2.2, -0.48, -0.10 and 0. The margin over LFU grew from
+  0.0235 ms in Experiment 8 to 0.095 ms. The mean `fetch_ms` was 4.35 to 4.40
+  ms against 1.00 to 1.07 ms in Experiment 8, so the wait added about 3.3 ms
+  (a comparison between two campaigns, approximate), not exactly the 3 ms that
+  was set; the extra 0.3 ms is probably timer resolution (not examined).
+- Hit rates: 43.5%, 52.8%, 55.2% and 55.3%, the same as in Experiment 8 on the
+  same seeds and plans.
+- The tail: the server-side p99 of the ML policy (5.001 ms) is below `none`,
+  `lru` and `lfu` (5.136, 5.050, 5.069 ms) and above the rule (4.909 ms); the
+  p95 is 4.768 ms against 4.741 ms for the rule, and the client-side p95 is
+  8.72 ms against 8.29 ms. In Experiment 8 the ML policy had the lowest p99;
+  here the rule has. The differences are at most 0.1 ms on the server side,
+  were not tested over seeds, and their cause was not examined (a hypothesis,
+  not examined: the separate ML process competes for the same processor).
+- Read time: the measured read of the ML runs (4.381 ms) is 0.018 ms below
+  that of the rule (4.399 ms), which is most of the 0.0155 ms difference in the
+  mean (derived; the hit-rate gap of 0.1 points explains only about 0.004 ms).
+  So the small lead over the rule is not a result.
+- Derived from the measured parts, not a measurement: the ML policy has a lower
+  mean server-side latency than LFU when a MongoDB read takes more than 0.02
+  ms, than LRU above 0.03 ms and than no cache above 0.01 ms; against the rule
+  the formula gives 0.36 ms, which is not meaningful because the two hit rates
+  differ by only about 0.1 points.
+- Related raw files: `docs/raw-results/exp-09-latency-report.txt` (the
+  aggregator's output), `exp-09-latency-report.json` and
+  `exp-09-latency-references.txt` (the differences with `lru`, `rule` and
+  `lfu` as reference). Per-run logs are stored locally under
+  `data/latency_runs/exp09/` (not in the repository).
+
+**Deviations from the plan:** none. No run was invalid or repeated. Not run: a
+real network delay or a delay with jitter, a second wait value, a bursty
+workload (outside the scope), a request rate above 100 per second or
+concurrent clients, other capacities or skews, and a longer run. Two ideas that
+were considered in the same session were not carried out: next-key prediction
+(only a ceiling script was written, not run) and a concurrent load test.
+
+**One-line conclusion:** with a fixed 3 ms wait added to every MongoDB read
+(about 3.3 ms measured), the server-side mean of the ML policy (2.010 ms) was
+below no cache (4.399 ms), LRU (2.502 ms) and LFU (2.105 ms) on all 3 seeds and
+level with the in-process rule (2.026 ms; 0.0155 ms lower, faster on 2 of 3
+seeds), so the bar is met, and the margin over LFU grew from 0.0235 ms to 0.095
+ms as the calculation expected; the result is for one configuration (5,000
+posts, capacity 250, Zipf 0.9, stationary traffic), 3 seeds, a sequential
+client at 100 requests per second, a local database with a simulated constant
+wait, and it does not separate the ML policy from the rule.
+
 <!-- Add real experiments here going forward -->

@@ -2019,6 +2019,14 @@ miss.
 > value sizes, the cost of scoring candidates is unmeasured, and the service has
 > no hook for choosing an eviction victim.
 
+> **Update:** the response-time claim was measured a fourth time with a fixed
+> 3 ms wait added to every MongoDB read (Experiment 9; see "Response Time with a
+> Slower Database (Experiment 9)"). On all 3 seeds the ML policy was faster than
+> no cache (-2.389 ms), LRU (-0.492 ms) and LFU (-0.095 ms) on the server side,
+> and level with the rule (-0.0155 ms, faster on 2 of 3 seeds, which is parity).
+> The wait is constant and simulated, and the result does not separate the ML
+> policy from the rule.
+
 ### Trade-offs / Limitations
 
 - The burst code, the burst metrics work and the viral-traffic questions
@@ -2985,3 +2993,143 @@ choose anything. Points of hit rate on the test period, mean over 5 salts:
   latency campaign on a service fed with trace data; if capacity is counted in
   bytes with value sizes, writes and TTL modelled; or if more clusters, in
   particular write-heavy ones, are added with a new bar fixed beforehand.
+
+---
+
+## Response Time with a Slower Database (Experiment 9)
+
+### Problem
+
+The local MongoDB reads a post in about 1 ms, so even a large gain in hit rate
+is a small gain in time (Experiments 6 to 8). The response-time claim against
+no cache, LRU and LFU needs a regime in which a read costs more. A delay added
+inside a sequential generator could not emulate a slower database (rejected
+earlier), so the delay has to sit in the service's read path. Which wait gives a
+regime that the existing client can still measure?
+
+### Decision
+
+Add an option `mongo.read_delay_ms` (environment variable
+`CACHEPILOT_MONGO_READ_DELAY_MS`, 0 to 100, default 0 = off): `DelayedFetcher`
+wraps the `PostFetcher` and waits a fixed time before every read, and stops
+early if the request's context ends. The latency runner gets `--read-delay-ms`,
+passes it to the service of every policy and records it in `campaign.json` and
+`meta.json`. Experiment 9 uses 3 ms.
+
+### Why
+
+- The wrapper sits on the read path only, so the policies, the manager and the
+  decision code are untouched, and `fetch_ms` in the log includes the wait.
+- 3 ms because a request has 10 ms at 100 requests per second: with the wait,
+  `none` takes about 7.5 ms on the client side with a p99 of 9.6 ms. A larger
+  wait would let the client fall behind its schedule and fail the 2% rate check,
+  and the rate cannot be lowered because the frequency features, the gate and the
+  rule all depend on 100 requests per second.
+- Result (Experiment 9): the server-side mean of the ML policy minus no cache
+  -2.389 ms, minus LRU -0.492 ms and minus LFU -0.095 ms (3 of 3 seeds each),
+  and minus the rule -0.0155 ms (2 of 3 seeds, parity). The calculation made
+  before the run from Experiment 8 had -2.2, -0.48, -0.10 and 0.
+
+### Trade-offs / Limitations
+
+- The wait is constant and simulated: no network jitter, no connection effects,
+  and only reads of MongoDB are delayed. The measured addition was about 3.3 ms,
+  not 3 ms (a comparison between two campaigns).
+- The experiment shows a bigger effect of the hit-rate gain on the slower
+  policies; it does not separate the ML policy from the rule, whose hit rates
+  differ by about 0.1 points. At the tail the rule had the lower p99 (4.909
+  against 5.001 ms); not tested over seeds, cause not examined.
+- One configuration, 3 seeds, one wait value.
+- Revisit if a concurrent open-loop client or a real network delay is available,
+  or a second wait value is wanted to show how the margins scale.
+
+---
+
+## Learned Eviction on the Project's Synthetic Workload (Scratch Study)
+
+### Problem
+
+Learned eviction was ahead of every simple policy on real traces (see
+"Learned Eviction on Real Traces (Scratch Study)"). Does it also help on the
+stationary Zipf workload that the service is tested with, that is, does porting
+it to the Go service have a reason there?
+
+### Decision
+
+Run the stage 1 and stage 2 code of `trace_eviction.py` unchanged on the
+workload plans of seeds 1101 to 1108 (Zipf 0.9, 5,000 posts, 60,000 requests,
+100 requests per second, no bursts, capacity 250, 60/40 split, best simple
+policy chosen per seed on the test period). The script is
+`trace_eviction_synth.py` (scratch, not committed). Bars fixed before the run:
+stage 1 (Belady minus best simple) at least 3.0 points on the mean; stage 2
+(learned minus best simple) at least 1.8 points on the mean and positive on at
+least 6 of 8 seeds. The 1.8 points come from the parity limit of 0.02 ms and
+about 0.9 points of hit rate per 0.01 ms in Experiment 8 (a linear calculation
+from a small gap).
+
+### Why
+
+- Stage 1 was met: Belady minus the best simple policy +8.53 points on average
+  (+7.93 to +8.83). An admission oracle had only +0.0 to +0.48 points of room.
+  Belady sees the future, so this is room for an oracle, not for a policy
+  without foresight (the ceiling of about 1.5 points for admission is a
+  different quantity).
+- Stage 2 was missed: learned minus the best simple policy -0.35 points on
+  average (-0.67 to -0.25), positive on 0 of 8 seeds. The learned policy reached
+  54.9% to 55.9% against 55.2% to 56.2% for the best simple policy (the rule with
+  k = 5 on all 8 seeds), and +12.21 points above sampled LRU.
+- The LRU rate was the same in both stages on every seed (no warning from the
+  consistency check).
+- A hypothesis, not tested: with independent requests the best choice is to keep
+  the most frequent keys; the model learns this from the access history and
+  reaches the level of the rule, but there is nothing more to learn.
+
+### Trade-offs / Limitations
+
+- Scratch study; the best simple policy is chosen per seed on the test period
+  (favors the baselines), but the sign is the same on all 8 seeds.
+- One capacity (250), one skew (0.9), one training period of 36,000 requests.
+- Combining learned eviction with the admission rule was not tried (it would be a
+  new attempt on the same data).
+- Porting it to the service is therefore not justified on this workload (see
+  "Porting Learned Eviction to the Go Service" in `rejected-alternatives.md`).
+- Revisit if a workload with temporal structure (drift, scans) is used for the
+  service.
+
+---
+
+## Cost-Aware Admission: Read Time Does Not Depend on the Post (Scratch Study)
+
+### Problem
+
+A cost-aware admission rule (value = probability of reuse times the cost of a
+miss) can only help if the cost of a miss differs between posts. Does the read
+time of a miss depend on the type or the size of the post?
+
+### Decision
+
+Read the live service logs of Experiment 8 (script `fetch_cost_by_size.py`,
+scratch, read-only) and compare `fetch_ms` of misses by `query_type` and by five
+equal-count bins of `response_size`. Rule fixed before the run: the idea
+continues only if the most expensive group is at least 0.20 ms above the
+cheapest (about 20% of the mean read time; the noise between runs was about 0.1
+ms).
+
+### Why
+
+- Policy `none` (every request is a read), 90,000 misses: mean `fetch_ms` 0.999
+  ms for media posts and 0.996 ms for text posts (gap 0.002 ms); the five size
+  bins 0.995 to 1.002 ms (gap 0.007 ms); Spearman correlation of size and
+  `fetch_ms` +0.011, share of variance 0.000.
+- All policies, 274,986 misses: gaps 0.004 ms (type) and 0.007 ms (size).
+- The posts of the corpus are small and alike (221 to 823 bytes in the response).
+- The rule was not met by a factor of about 30, so the idea was dropped.
+
+### Trade-offs / Limitations
+
+- The result is for this corpus; a corpus with large or very different payloads
+  could behave differently.
+- It also removes the reason to count the cache capacity in bytes on this corpus.
+- Revisit if the posts of a workload differ much in size or in read cost (see
+  "Cost-Aware Admission Based on Post Size or Type" in
+  `rejected-alternatives.md`).

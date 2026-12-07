@@ -1,0 +1,27 @@
+=== reference lru ===
+  difference to 'lru' on the same seeds, negative is faster:
+  policy  cl.mean  cl.p95  sv.mean   sv.p95  won sv.mean  won cl.mean
+  lfu      -0.419  -0.083  -0.3965   0.0157          3/3          3/3
+  ml       -0.478  -0.220  -0.4919  -0.0457          3/3          3/3
+  none      1.960   0.025   1.8968   0.0393          0/3          0/3
+  rule     -0.505  -0.652  -0.4764  -0.0723          3/3          3/3
+
+  derived from the measured parts (stationary, seeds [1001, 1002, 1003]), not a measurement:
+=== reference rule ===
+  difference to 'rule' on the same seeds, negative is faster:
+  policy  cl.mean  cl.p95  sv.mean  sv.p95  won sv.mean  won cl.mean
+  lfu       0.086   0.569   0.0799  0.0880          0/3          1/3
+  lru       0.505   0.652   0.4764  0.0723          0/3          0/3
+  ml        0.028   0.432  -0.0155  0.0267          2/3          2/3
+  none      2.465   0.677   2.3732  0.1117          0/3          0/3
+
+  derived from the measured parts (stationary, seeds [1001, 1002, 1003]), not a measurement:
+=== reference lfu ===
+  difference to 'lfu' on the same seeds, negative is faster:
+  policy  cl.mean  cl.p95  sv.mean   sv.p95  won sv.mean  won cl.mean
+  lru       0.419   0.083   0.3965  -0.0157          0/3          0/3
+  ml       -0.058  -0.138  -0.0954  -0.0614          3/3          2/3
+  none      2.380   0.107   2.2934   0.0236          0/3          0/3
+  rule     -0.086  -0.569  -0.0799  -0.0880          3/3          2/3
+
+  derived from the measured parts (stationary, seeds [1001, 1002, 1003]), not a measurement:

@@ -736,3 +736,31 @@ beforehand.
 > (see "Learned Eviction on Real Traces (Scratch Study)" in `architecture.md`).
 > The bars were met on all three training clusters and on cluster 29. The
 > rejection of further feature tuning for admission on the same clusters stands.
+
+---
+
+## Porting Learned Eviction to the Go Service
+
+**Date:** 2026-12-07
+
+**Rejected alternative:** Porting the learned eviction policy to the Go service.
+
+**Why it was considered:** On real Twitter traces a model that chooses the eviction victim was ahead of every simple policy in hit-rate simulation (+2.73 to +4.26 points on three clusters, +6.16 on a confirmation cluster).
+
+**Why it was rejected:** On the workload the service is tested with, the same code was 0.35 points below the best simple policy on average and ahead on 0 of 8 seeds (bar +1.8). A port needs a hook for choosing a victim in `Cache`, per-key access histories in the tracker and scoring of candidates in Go or by a batch call, and it would add the cost of that scoring to every eviction, which is unmeasured.
+
+**Revisit if:** A workload with temporal structure is used for the service, or a latency campaign on a service fed with trace data is wanted; then the port needs a new bar fixed beforehand.
+
+---
+
+## Cost-Aware Admission Based on Post Size or Type
+
+**Date:** 2026-12-07
+
+**Rejected alternative:** Admitting keys by the probability of reuse times the cost of a miss, with the cost taken from the post's size or type.
+
+**Why it was considered:** Hit rate counts every miss the same, while a miss on a large post could cost more.
+
+**Why it was rejected:** In the logs of Experiment 8 the read time of a miss differed by 0.002 ms between post types and 0.007 ms between size bins (bar 0.20 ms); the posts are 221 to 823 bytes. A miss costs the same for every post of this corpus.
+
+**Revisit if:** The posts of a workload differ much in size or in read cost.
