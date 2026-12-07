@@ -28,6 +28,10 @@ type ServerConfig struct {
 type MongoConfig struct {
 	URI string `yaml:"uri"`
 	DB  string `yaml:"db"`
+
+	// ReadDelayMs, when above 0, adds a fixed wait to every MongoDB read,
+	// to study a slower database. 0 turns it off.
+	ReadDelayMs int `yaml:"read_delay_ms"`
 }
 
 // CacheConfig holds cache policy and sizing settings.
@@ -170,6 +174,11 @@ func applyEnvOverrides(cfg *Config) {
 	if v := os.Getenv("CACHEPILOT_MONGO_DB"); v != "" {
 		cfg.Mongo.DB = v
 	}
+	if v := os.Getenv("CACHEPILOT_MONGO_READ_DELAY_MS"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			cfg.Mongo.ReadDelayMs = n
+		}
+	}
 	if v := os.Getenv("CACHEPILOT_CACHE_POLICY"); v != "" {
 		cfg.Cache.Policy = v
 	}
@@ -248,6 +257,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Mongo.DB == "" {
 		return fmt.Errorf("mongo.db must not be empty")
+	}
+	if c.Mongo.ReadDelayMs < 0 || c.Mongo.ReadDelayMs > 100 {
+		return fmt.Errorf("mongo.read_delay_ms must be between 0 and 100, got %d", c.Mongo.ReadDelayMs)
 	}
 	if c.Logging.Path == "" {
 		return fmt.Errorf("logging.path must not be empty")

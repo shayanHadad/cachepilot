@@ -101,9 +101,17 @@ func run() error {
 		decider = cache.NewRuleDecider(cfg.Cache.RuleMinFrequency)
 	}
 
+	// posts is the store, optionally with a fixed wait added to every read
+	// (mongo.read_delay_ms) to study a slower database.
+	var posts cache.PostFetcher = st
+	if d := cfg.Mongo.ReadDelayMs; d > 0 {
+		posts = cache.NewDelayedFetcher(st, time.Duration(d)*time.Millisecond)
+		log.Printf("MongoDB reads are delayed by %d ms (simulated slower database)", d)
+	}
+
 	mgr, err := cache.NewManager(
 		c,
-		st,
+		posts,
 		lg,
 		cfg.Cache.Policy,
 		decider,
