@@ -70,6 +70,7 @@ class Settings:
     rule_k: int = 6
     ml_gate_min_frequency: int = 0
     ml_async_queue: int = 0
+    read_delay_ms: int = 0
     keep_alive: bool = True
     go_port: int = 8080
     ml_port: int = 50051
@@ -207,6 +208,7 @@ def service_env(spec: RunSpec, s: Settings, tools: Tools, log_path: Path) -> dic
         "CACHEPILOT_LOGGING_PATH": str(log_path),
         "CACHEPILOT_SERVER_PORT": str(s.go_port),
         "CACHEPILOT_MLSERVICE_GRPC_ADDR": f"localhost:{s.ml_port}",
+        "CACHEPILOT_MONGO_READ_DELAY_MS": str(s.read_delay_ms),
     })
     if spec.policy == "ml":
         env["CACHEPILOT_CACHE_ML_GATE_MIN_FREQUENCY"] = str(s.ml_gate_min_frequency)
@@ -243,6 +245,7 @@ def run_one(spec: RunSpec, s: Settings, tools: Tools) -> dict:
                   "rule_k": s.rule_k if spec.policy == "rule" else None, "keep_alive": s.keep_alive,
                   "ml_gate_min_frequency": s.ml_gate_min_frequency if spec.policy == "ml" else None,
                   "ml_async_queue": s.ml_async_queue if spec.policy == "ml" else None,
+                  "read_delay_ms": s.read_delay_ms,
                   "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
                   "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "ml_started": False,
                   "error": None, "go_clean_exit": False}
@@ -368,6 +371,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                    help="ml policy only: reject keys seen fewer times in the last minute without calling the model; 0 is off")
     p.add_argument("--ml-async-queue", type=int, default=0,
                    help="ml policy only: decide the keys that need the model in the background, with a queue of this many pending decisions; 0 is off")
+    p.add_argument("--read-delay-ms", type=int, default=0,
+                   help="add a fixed wait to every MongoDB read of the service (all policies), to study a slower database; 0 is off")
     p.add_argument("--no-keep-alive", action="store_true")
     p.add_argument("--order-seed", type=int, default=7)
     p.add_argument("--go-port", type=int, default=8080)
@@ -386,12 +391,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise SystemExit("--ml-gate-min-frequency must be >= 0")
     if args.ml_async_queue < 0:
         raise SystemExit("--ml-async-queue must be >= 0")
+    if args.read_delay_ms < 0 or args.read_delay_ms > 100:
+        raise SystemExit("--read-delay-ms must be between 0 and 100")
     schedule = build_schedule(args.seeds, args.conditions, args.policies, args.order_seed)
     s = Settings(campaign=args.campaign.resolve(), requests=args.requests, rps=args.rps, zipf=args.zipf,
                  burst_share=args.burst_share, capacity=args.capacity, rule_k=args.rule_k,
                  keep_alive=not args.no_keep_alive, go_port=args.go_port, ml_port=args.ml_port,
                  ml_gate_min_frequency=args.ml_gate_min_frequency,
-                 ml_async_queue=args.ml_async_queue)
+                 ml_async_queue=args.ml_async_queue,
+                 read_delay_ms=args.read_delay_ms)
 
     per_run = args.requests / args.rps + SECONDS_OVERHEAD_PER_RUN
     print(f"{len(schedule)} runs of {args.requests} requests, about {len(schedule) * per_run / 60:.0f} min in total")
