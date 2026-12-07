@@ -3155,3 +3155,93 @@ ms).
 - Revisit if the posts of a workload differ much in size or in read cost (see
   "Cost-Aware Admission Based on Post Size or Type" in
   `rejected-alternatives.md`).
+
+---
+
+## Stronger Baselines Against the ML Admission Policy (Scratch Study)
+
+### Problem
+
+The hit-rate claim for the ML admission policy (claim A) was tested against
+LRU, LFU and a frequency rule. Stronger general-purpose policies (SLRU, 2Q,
+ARC, W-TinyLFU) are the usual references; if one of them reached the model,
+the claim would be weaker than it looks.
+
+### Decision
+
+Replay the stationary workload plans of seeds 1101 to 1108 (Zipf 0.9, 5,000
+posts, 60,000 requests, 100 requests per second, capacity 250) through five
+new policies and the project's five, with the script `baselines_study.py`
+(scratch, not committed, with its own 14 tests in `test_baselines_study.py`):
+
+- SLRU (80% protected), 2Q (A1in 25%, A1out 50%), ARC, and W-TinyLFU (1%
+  window, SLRU main cache, 4-row count-min sketch of 256 counters per row with
+  4-bit counters, halving every 10 x capacity accesses, a tie rejects the
+  candidate), plus a W-TinyLFU with exact counters as an upper bound without
+  sketch collisions. The parameters come from the papers and were not tuned on
+  this workload.
+- From the project: LRU, LFU, the 1-minute rule (k = 6) and the 10-second rule
+  (k = 2), both tuned on seed 142, and the model with its real threshold.
+- Hit rate after a warm-up of 20,000 requests is the primary measure; a
+  warm-up of 2,500 is a secondary view.
+- Bars fixed before the run: claim A holds if the model's mean minus the best
+  new baseline is at least 0 points and the model is ahead or within 0.1
+  points on at least 6 of 8 seeds; it is weakened if a new baseline is above
+  the model by more than 0.5 points; otherwise parity. The best new baseline
+  is the one with the highest mean on the evaluated seeds (favors the
+  baselines).
+- Checks before the run: the new policies agree with independent list-based
+  implementations on six sequences, ARC invariants hold, and the LRU and model
+  means reproduce the gate study (42.98% and 55.59%).
+
+### Why
+
+Mean hit rate over the 8 seeds after a warm-up of 20,000 requests (the model
+minus the policy, in points; seeds on which the model was ahead):
+
+| policy         | hit rate | model minus it | model ahead |
+| -------------- | -------- | -------------- | ----------- |
+| lru            | 42.98%   | +12.62         | 8 of 8      |
+| lfu            | 52.52%   | +3.08          | 8 of 8      |
+| rule (k = 6)   | 55.39%   | +0.20          | 7 of 8      |
+| rule10 (k = 2) | 54.99%   | +0.61          | 8 of 8      |
+| slru           | 52.74%   | +2.86          | 8 of 8      |
+| 2q             | 51.01%   | +4.58          | 8 of 8      |
+| arc            | 52.09%   | +3.50          | 8 of 8      |
+| wtinylfu       | 53.41%   | +2.18          | 8 of 8      |
+| wtinylfu exact | 54.61%   | +0.99          | 8 of 8      |
+| model          | 55.59%   |                |             |
+
+- Verdict by the bar: claim A holds. The best new baseline was W-TinyLFU with
+  exact counters, 0.99 points below the model, with the model ahead on 8 of 8
+  seeds. With a warm-up of 2,500 requests the gap to it was 0.51 points
+  (secondary view).
+- The simple rule is still the strongest baseline: it is 0.78 points above the
+  best new policy (derived). The model's lead over the rule is 0.20 points
+  (ahead on 7 of 8 seeds, within 0.1 points on all 8), the same parity as
+  before; on seed 1108 the rule was ahead (55.57% against 55.48%).
+- The W-TinyLFU sketch costs about 1.2 points against exact counters (53.41%
+  against 54.61%; derived): the sketch has 256 counters per row for 5,000
+  keys.
+- A hypothesis, not tested: requests are independent with a fixed Zipf skew,
+  so only frequency matters and the recency-based structure of ARC, 2Q and
+  SLRU has nothing to use; W-TinyLFU counts over a window of 2,500 accesses
+  against the rule's one minute (6,000 requests).
+- Raw output: `docs/raw-results/scratch-baselines-result.txt` and
+  `scratch-baselines-result.json`.
+
+### Trade-offs / Limitations
+
+- The implementations are the project's own, checked against independent
+  implementations written from the papers, not against a reference library
+  (Caffeine or an ARC library).
+- The parameters were not tuned on this workload; a W-TinyLFU with a longer
+  counting window or a larger sketch might be closer to the rule. This was not
+  tried, because tuning on the evaluated seeds would invalidate the bar.
+- The best new baseline is chosen on the evaluated seeds (favors the
+  baselines), and the sign was the same on all 8 seeds.
+- Only the project's synthetic workload (independent requests), hit rate only,
+  one capacity (250). Real traces have temporal structure on which ARC or
+  W-TinyLFU might do better; not tested. No latency was measured.
+- Revisit if a workload with drift or scans is used, or if a reference
+  implementation of W-TinyLFU is available.
