@@ -730,3 +730,9 @@ for that (cluster 45) had a lead of 0.00.
 **Revisit if:** A different kind of information is added (eviction decisions, a
 different training target), with a new bar and a confirmation cluster fixed
 beforehand.
+
+> **Update (2026-12-07):** the revisit condition above was met: eviction
+> decisions were added with a new bar and a confirmation cluster fixed beforehand
+> (see "Learned Eviction on Real Traces (Scratch Study)" in `architecture.md`).
+> The bars were met on all three training clusters and on cluster 29. The
+> rejection of further feature tuning for admission on the same clusters stands.

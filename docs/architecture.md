@@ -2862,3 +2862,116 @@ untouched cluster failed. No service campaign was run on trace data.
   learned cache policies gain on these traces), a training target other than
   reuse before the cache fills is used, a trace with strong popularity drift is
   available, or latency is measured on a service fed with trace data.
+
+> **Update (2026-12-07):** the revisit condition about eviction above was met.
+> A model that chooses the eviction victim was ahead of every simple policy on
+> all three training clusters and on a confirmation cluster fixed beforehand; see
+> "Learned Eviction on Real Traces (Scratch Study)". The conclusions above about
+> admission are unchanged.
+
+---
+
+## Learned Eviction on Real Traces (Scratch Study)
+
+### Problem
+
+Admission control on real traces never reached its bars: three rounds of
+richer features on clusters 52, 24 and 44 and a confirmation on cluster 45
+gave leads of 0.00 to 0.97 points over the best simple policy (see "Richer
+Features and Training Diagnostics on Real Traces (Scratch Study)"). An
+admission oracle still had 2.6 to 3.9 points of room, which key-history
+features could not use. The other place where a model can act is the choice of
+which cached key to evict. Does a model that chooses the eviction victim beat
+every simple policy in hit-rate simulation on the same traces?
+
+### Decision
+
+Run a scratch study (script `trace_eviction.py` under `data/scratch_trace/`,
+not committed) on the same samples, salts, capacity (5% of the distinct keys),
+60/40 split and replay clock as the earlier trace studies. The best simple
+policy is the best of LRU, LFU, the 1-minute rule and the 10-second rule on the
+test period, chosen per salt. Every miss is admitted; the model chooses the
+victim. The bars were fixed on 2026-12-07 before the first run:
+
+- Stage 1 (no model): Belady (evict the cached key whose next request is
+  farthest) minus the best simple policy is at least 5.0 points, mean over 5
+  salts, on at least 2 of the 3 training clusters; otherwise stage 2 is not run.
+- Stage 2 (learned eviction): learned minus best simple is at least 2.0 points
+  on at least 2 of the 3 training clusters.
+- Confirmation on cluster 29 (the first unused cluster on the trace authors'
+  list, reserved by a rule fixed before its data was seen): mean lead of at
+  least 1.0 points, positive on at least 4 of 5 salts, and above the
+  sampled-LRU control on average.
+
+The learned policy scores features of each cached key as of the miss (time
+since the last access, counts in the last 10 s, 1 min and 5 min, the gaps
+between the last 8 accesses and their mean, three exponentially decayed
+counters, the number of earlier accesses, the key age) and predicts
+log(1 + requests until its next request), capped at 20 times the capacity. The
+training data come from the LRU evictions of the training period: 16 random
+cached keys per eviction, and only evictions whose label window ends inside the
+training period are used. The model is a LightGBM regression (15 leaves, 50
+samples per leaf, learning rate 0.05, early stopping on the last 15% of the
+samples by time). In the test period it scores 64 random cached keys at each
+eviction and evicts the one with the farthest predicted next request. A control,
+sampled LRU, uses the same 64 candidates with no model.
+
+### Why
+
+All bars were met, and the confirmation was met on data that was not used to
+choose anything. Points of hit rate on the test period, mean over 5 salts:
+
+| cluster | Belady minus best simple | learned minus best simple | learned minus sampled LRU | salts positive |
+| --- | --- | --- | --- | --- |
+| 52 (LRU best) | +9.04 | +4.26 | +4.26 | 5 of 5 |
+| 24 (rule best) | +6.15 | +2.73 | +3.65 | 5 of 5 |
+| 44 (rule best) | +9.34 | +3.36 | +4.81 | 5 of 5 |
+| 29 (confirmation) | +10.61 | +6.16 | +6.16 | 5 of 5 |
+
+- Stage 1 was met on 3 of 3 training clusters (bar 5.0), stage 2 on 3 of 3 (bar
+  2.0), and the confirmation on cluster 29 on all three conditions (mean lead
+  +6.16 against 1.0, 5 salts positive against 4, +6.16 over sampled LRU against 0).
+- The learned policy is ahead of the best simple policy on all 20 salts of the
+  four clusters. The smallest per-salt leads are +1.45 and +1.71 (cluster 24)
+  and +1.59 (cluster 44); the bar is on the mean over salts.
+- Sampled LRU equals LRU within 0.07 points (for example 68.90% against 68.89%
+  on cluster 52, salt 0), so the gain comes from the model and not from the
+  sampling of 64 candidates.
+- The learned policy closes about 47%, 44% and 36% of the gap between the best
+  simple policy and Belady on clusters 52, 24 and 44, and about 58% on cluster 29
+  (derived from the means above).
+- Stage 1 on salt 0 reproduces the best simple rates of the first trace study
+  (68.89% on cluster 52, 78.89% on cluster 24, 77.11% on cluster 44), which
+  checks that the sampling and the replay are unchanged.
+- The confirmation run printed "missed" for its stage 1 line only because that
+  bar requires at least 2 clusters and one was given; the value (+10.61 against
+  5.0) is above the bar, stage 2 was run, and the confirmation rule does not
+  depend on stage 1.
+
+### Trade-offs / Limitations
+
+- The supported statement is: on real traces a learned eviction policy is ahead
+  of every simple policy in hit-rate simulation (4 clusters, 20 salts). Admission
+  on the same traces stays negative, and the policy in the service is
+  admission-only.
+- It is a simulation. The simulator ignores writes invalidating cached entries,
+  TTL expiry, value sizes (the capacity counts objects, not bytes) and real
+  timing; the keys are hash-sampled; the salts are different samples from the
+  same stretch of the same trace, not independent traces, so the printed spread
+  understates the real one; the best simple policy is chosen per salt on the
+  test period, which favors the baselines.
+- No response-time claim follows. At about 0.9 points of hit rate per 0.01 ms
+  (Experiment 8), 3 to 6 points would be roughly 0.03 to 0.07 ms on a read of
+  about 1.07 ms (an order-of-magnitude calculation from a small gap, not a
+  measurement), before the cost of scoring 64 candidates at each eviction, which
+  is unmeasured. The stationary Zipf workload of the service has little room for
+  eviction (see "A Ceiling on Admission Policies Under Independent Requests
+  (Calculation and Re-analysis)").
+- Using it in the service is a large change: the `Cache` interface has no hook
+  for choosing a victim, the tracker would need per-key access histories for the
+  cached keys, and scoring needs a model in Go or a batch gRPC call. It has not
+  been started.
+- Revisit if the decision is taken to port the policy, which then needs a
+  latency campaign on a service fed with trace data; if capacity is counted in
+  bytes with value sizes, writes and TTL modelled; or if more clusters, in
+  particular write-heavy ones, are added with a new bar fixed beforehand.
