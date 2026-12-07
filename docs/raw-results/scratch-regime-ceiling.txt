@@ -1,0 +1,36 @@
+code_version 27301158a4b21c836cdbb7d1e7ae2dbc323bae75  (scratch script, not committed: the tree is not clean)
+seeds [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108] requests 60000 rps 100.0 posts 5000 warmup 20000 regimes 11
+  zipf0.6_cap1pct: room -0.75 points, no room  [32s]
+  zipf0.6_cap5pct: room +0.65 points, no room  [35s]
+  zipf0.6_cap10pct: room +2.42 points, HAS ROOM  [37s]
+  zipf0.9_cap1pct: room -0.44 points, no room  [69s]
+  zipf0.9_cap5pct: room +0.38 points, no room  [71s]
+  zipf0.9_cap10pct: room +1.54 points, no room  [73s]
+  zipf1.2_cap1pct: room -0.10 points, no room  [105s]
+  zipf1.2_cap5pct: room +0.49 points, no room  [108s]
+  zipf1.2_cap10pct: room +0.92 points, no room  [110s]
+  drift10000_zipf0.9_cap5pct: room +3.93 points, HAS ROOM  [115s]
+  drift20000_zipf0.9_cap5pct: room +3.40 points, HAS ROOM  [119s]
+
+hit rate (%) after a warm-up of 20000 requests; room = oracle minus best simple, in points
+  regime                        cap    lru    lfu   rule  k  rule10  k   best  oracle   room   min   max  seeds  static  verdict
+  zipf0.6_cap1pct                50   3.94  10.05  13.38 12   13.09  4  13.38   12.62  -0.75 -0.89 -0.52   0/8   13.68  no room
+  zipf0.6_cap5pct               250  14.62  22.27  27.01  6   25.73  2  27.01   27.67   0.65  0.45  0.84   0/8   28.34  no room
+  zipf0.6_cap10pct              500  23.89  31.50  35.87  4   34.65  2  35.87   38.29   2.42  2.20  2.66   8/8   38.23  HAS ROOM
+  zipf0.9_cap1pct                50  22.87  35.13  37.51 12   37.86  6  37.86   37.42  -0.44 -0.61 -0.35   0/8   38.35  no room
+  zipf0.9_cap5pct               250  42.98  52.52  55.57  5   54.99  2  55.57   55.95   0.38  0.10  0.47   0/8   56.71  no room
+  zipf0.9_cap10pct              500  53.45  61.20  63.68  3   61.64  1  63.68   65.22   1.54  1.35  1.77   0/8   65.60  no room
+  zipf1.2_cap1pct                50  59.48  68.38  70.17 12   70.23  5  70.24   70.14  -0.10 -0.30  0.06   0/8   70.70  no room
+  zipf1.2_cap5pct               250  77.34  82.19  83.22  3   82.31  1  83.22   83.71   0.49  0.32  0.63   0/8   84.06  no room
+  zipf1.2_cap10pct              500  83.54  86.93  87.48  2   87.18  1  87.48   88.39   0.92  0.77  1.06   0/8   88.63  no room
+  drift10000_zipf0.9_cap5pct    250  42.63  13.41  48.81  3   49.53  1  49.53   53.46   3.93  3.47  4.17   8/8       -  HAS ROOM
+  drift20000_zipf0.9_cap5pct    250  42.80  17.85  51.33  3   51.02  2  51.33   54.73   3.40  3.19  3.63   8/8       -  HAS ROOM
+
+regimes with room (bar: mean >= 2.0 points and >= 2.0 on >= 6 of 8 seeds): ['zipf0.6_cap10pct', 'drift10000_zipf0.9_cap5pct', 'drift20000_zipf0.9_cap5pct']
+VERDICT: some regimes leave room for an admission policy; this is an upper bound that uses the future, not a result for a model.
+
+regression check, regime zipf0.9_cap5pct (earlier studies: LRU 42.98, LFU 52.52, rule k=6 55.39, rule10 k=2 54.99):
+  ok
+  analytic ceiling 56.71% (expected 56.71%)
+
+wrote data/scratch_trace/regime_ceiling.json

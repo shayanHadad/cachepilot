@@ -3245,3 +3245,134 @@ minus the policy, in points; seeds on which the model was ahead):
   W-TinyLFU might do better; not tested. No latency was measured.
 - Revisit if a workload with drift or scans is used, or if a reference
   implementation of W-TinyLFU is available.
+
+---
+
+## Where Admission Has Room, and What the Model Gets of It (Scratch Study)
+
+### Problem
+
+Claim B (the model beats the best simple rule by a meaningful margin) is not
+supported in the project's regime: a ceiling calculation leaves at most about
+1.5 points for any policy without foresight, and the model was level with the
+rule everywhere it was measured. Two questions were left open: is there a
+workload regime in which an admission policy has real room over the best
+simple policy, and if there is, does the model take it?
+
+### Decision
+
+Two scratch studies on the project's synthetic workload (hit-rate simulation,
+seeds 1101 to 1108, 60,000 requests, 100 requests per second, hit rate counted
+after a warm-up of 20,000 requests). Neither script is committed.
+
+Step 1, `regime_ceiling.py` (15 tests in `test_regime_ceiling.py`): 11 regimes
+over 5,000 posts: Zipf 0.6, 0.9 and 1.2, each with a capacity of 1%, 5% and
+10% of the posts, and two drifting workloads (Zipf 0.9, capacity 5%) in which
+the mapping from popularity rank to post is replaced by a fresh random one
+every 10,000 or every 20,000 requests. For each regime and seed it replays
+LRU, LFU, the 1-minute rule and the 10-second rule (one k per regime, the one
+with the best mean on the evaluated seeds, which favors the baselines) and an
+oracle: an LRU that admits a miss exactly when `label_reuse` says the key comes
+back before `capacity` other distinct keys. The best simple policy is chosen
+per seed. Bar, fixed before the run: a regime has room if the mean of (oracle
+minus best simple) is at least 2.0 points and it is at least 2.0 points on 6
+of 8 seeds; if no regime has room, claim B cannot be supported by admission
+on the tested regimes.
+
+Step 2, `regime_model.py` (8 tests in `test_regime_model.py`): in the three
+regimes that had room, plus the project's regime as a control, the project's
+model recipe was retrained with the project's own code (labeling, time split,
+training, threshold by simulated hit rate) on the plan of seed 142 of the
+regime, with the project's six features and no gate, and compared with the
+best of six simple policies: LRU, LFU, the 1-minute rule, the 10-second rule
+and two new rules, "admit when `frequency_5min` >= k" and "admit when
+`frequency_1min` >= a or `frequency_5min` >= b". Bar, fixed before the run: a
+regime passes if the mean of (model minus best simple) is at least 1.0 point
+and the model is above the best simple policy on at least 6 of 8 seeds; the
+study passes if one of the three regimes passes; if not, no confirmation is
+run.
+
+Checks before the runs: the oracle label equals the repository's
+`label_reuse` on 25 random sequences (a test that imports
+`data-pipeline/labeling.py`), and the project's regime reproduced the earlier
+numbers (LRU 42.98%, LFU 52.52%, rule k = 6 55.39%, rule10 k = 2 54.99%, and
+the analytic ceiling 56.71%).
+
+### Why
+
+Step 1, mean hit rate in percent (room is the oracle minus the best simple
+policy, in points):
+
+| regime                      | best simple | oracle | room  | seeds with room | keep the most popular keys |
+| --------------------------- | ----------- | ------ | ----- | --------------- | -------------------------- |
+| Zipf 0.6, capacity 1%       | 13.38       | 12.62  | -0.75 | 0 of 8          | 13.68                      |
+| Zipf 0.6, capacity 5%       | 27.01       | 27.67  | +0.65 | 0 of 8          | 28.34                      |
+| Zipf 0.6, capacity 10%      | 35.87       | 38.29  | +2.42 | 8 of 8          | 38.23                      |
+| Zipf 0.9, capacity 1%       | 37.86       | 37.42  | -0.44 | 0 of 8          | 38.35                      |
+| Zipf 0.9, capacity 5%       | 55.57       | 55.95  | +0.38 | 0 of 8          | 56.71                      |
+| Zipf 0.9, capacity 10%      | 63.68       | 65.22  | +1.54 | 0 of 8          | 65.60                      |
+| Zipf 1.2, capacity 1%       | 70.24       | 70.14  | -0.10 | 0 of 8          | 70.70                      |
+| Zipf 1.2, capacity 5%       | 83.22       | 83.71  | +0.49 | 0 of 8          | 84.06                      |
+| Zipf 1.2, capacity 10%      | 87.48       | 88.39  | +0.92 | 0 of 8          | 88.63                      |
+| drift every 10,000 requests | 49.53       | 53.46  | +3.93 | 8 of 8          | not defined                |
+| drift every 20,000 requests | 51.33       | 54.73  | +3.40 | 8 of 8          | not defined                |
+
+- Three regimes have room by the bar: Zipf 0.6 with capacity 10% and the two
+  drifting workloads. The project's regime has 0.38 points, as expected from the
+  earlier ceiling calculation. In all other stationary regimes the room is at
+  most 1.54 points.
+- The oracle is not an upper bound: in four regimes (capacity 1%) it is below
+  the best simple rule, because it only knows whether a key comes back in time,
+  not which admissions are best. Read the room as an indicator.
+- In the drifting workloads LFU falls to 13.41% and 17.85% (stale counters keep
+  old keys), while the rules and the model stay near 49% to 52%.
+
+Step 2, mean hit rate in percent, 8 seeds (lead is the model minus the best
+simple policy, in points):
+
+| regime                      | best simple    | model | oracle | lead  | lead, lowest to highest seed | seeds ahead |
+| --------------------------- | -------------- | ----- | ------ | ----- | ---------------------------- | ----------- |
+| Zipf 0.6, capacity 10%      | 36.18 (combo)  | 36.37 | 38.29  | +0.19 | +0.12 to +0.35               | 8 of 8      |
+| drift every 10,000 requests | 49.53 (rule10) | 49.95 | 53.46  | +0.42 | +0.21 to +0.49               | 8 of 8      |
+| drift every 20,000 requests | 51.33 (rule)   | 51.65 | 54.73  | +0.32 | +0.22 to +0.39               | 8 of 8      |
+| control: Zipf 0.9, 5%       | 55.66 (combo)  | 55.32 | 55.95  | -0.35 | -0.67 to -0.17               | 0 of 8      |
+
+- Verdict by the bar: missed in all three regimes (the leads are 0.19, 0.42
+  and 0.32 points against a bar of 1.0). The confirmation on new seeds was
+  therefore not run. Claim B stays not supported, now with evidence from 11
+  regimes and from the real traces.
+- The model was above the best simple policy on all 8 seeds in each regime, so
+  the lead is small and consistent, not zero. At a read of about 4.5 ms it
+  corresponds to roughly 0.01 to 0.02 ms (derived), parity by the project's
+  own limit.
+- The model took about 9% to 11% of the room (derived from the means: 0.19 of
+  2.11, 0.42 of 3.93, 0.32 of 3.40). The rest needs knowledge of the future.
+- The new 5-minute rules added 0.31 points over the best of the four older
+  simple policies in Zipf 0.6 with capacity 10% and nothing in the drifting
+  workloads (0.09 in the control), so a part of the room in the low-skew regime
+  is reachable without a model.
+- Hypothesis (not tested): the model sees only history features of the key,
+  which the rules already use; the remaining room depends on future requests.
+- Raw output: `docs/raw-results/scratch-regime-ceiling.txt` and `.json`,
+  `scratch-regime-model.txt` and `.json`.
+
+### Trade-offs / Limitations
+
+- Synthetic workloads with independent requests only. The drifting workload is
+  constructed here (a complete replacement of the popularity ranking at fixed
+  intervals), not a model of viral traffic, and no burst workload was used.
+- Hit rate only, one catalog size (5,000 posts), counted in objects, no
+  latency, no TTL.
+- The model is trained on one plan (seed 142) per regime with the project's
+  six features and no gate; no other features or training targets were tried.
+  The control model, retrained on a stationary plan without bursts, reached
+  55.32%, against 55.59% for the deployed model (trained with bursts); the
+  cause was not examined.
+- The rule parameters were chosen on the evaluated seeds and the best simple
+  policy per seed, which favors the baselines and understates the model's lead.
+- Requests whose key never comes back are given the label 0 by the oracle; the
+  repository's label drops them as right-censored.
+- Revisit if a workload with temporal structure of a kind not covered here is
+  used, if more features that carry information beyond the key's own history
+  become available, or if the viral-traffic work on the separate branch
+  produces a workload whose room can be measured the same way.

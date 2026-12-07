@@ -1,0 +1,63 @@
+code_version 27301158a4b21c836cdbb7d1e7ae2dbc323bae75  (scratch script, not committed: the tree is not clean)
+seeds [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108] requests 60000 rps 100.0 posts 5000 warmup 20000 regimes ['zipf0.6_cap10pct', 'drift10000_zipf0.9_cap5pct', 'drift20000_zipf0.9_cap5pct', 'zipf0.9_cap5pct']
+
+zipf0.6_cap10pct: capacity 500; model trained on seed 142 (best iteration 52, threshold 0.45, validation hit rate 35.15%, admits 1.8% of misses) [4s]
+  seed 1101: model 36.46  lru 23.95  lfu 31.70  oracle 38.33  [9s]
+  seed 1102: model 36.65  lru 23.94  lfu 31.37  oracle 38.41  [14s]
+  seed 1103: model 36.45  lru 23.92  lfu 31.91  oracle 38.31  [20s]
+  seed 1104: model 36.34  lru 23.91  lfu 31.41  oracle 38.27  [25s]
+  seed 1105: model 36.30  lru 24.19  lfu 31.77  oracle 38.34  [30s]
+  seed 1106: model 36.16  lru 23.78  lfu 31.10  oracle 38.31  [35s]
+  seed 1107: model 36.07  lru 23.60  lfu 31.23  oracle 38.02  [40s]
+  seed 1108: model 36.56  lru 23.82  lfu 31.51  oracle 38.34  [46s]
+
+drift10000_zipf0.9_cap5pct: capacity 250; model trained on seed 142 (best iteration 67, threshold 0.25, validation hit rate 50.07%, admits 10.2% of misses) [46s]
+  seed 1101: model 49.70  lru 42.76  lfu 14.62  oracle 53.36  [48s]
+  seed 1102: model 50.16  lru 42.77  lfu 14.12  oracle 53.60  [50s]
+  seed 1103: model 49.76  lru 42.70  lfu 13.45  oracle 53.35  [52s]
+  seed 1104: model 50.43  lru 42.73  lfu 13.12  oracle 53.70  [54s]
+  seed 1105: model 49.73  lru 42.48  lfu 13.63  oracle 53.20  [56s]
+  seed 1106: model 49.95  lru 42.47  lfu 12.87  oracle 53.47  [57s]
+  seed 1107: model 49.72  lru 42.42  lfu 12.52  oracle 53.40  [59s]
+  seed 1108: model 50.14  lru 42.74  lfu 12.93  oracle 53.62  [61s]
+
+drift20000_zipf0.9_cap5pct: capacity 250; model trained on seed 142 (best iteration 79, threshold 0.20, validation hit rate 50.04%, admits 11.8% of misses) [62s]
+  seed 1101: model 51.32  lru 42.95  lfu 18.72  oracle 54.72  [64s]
+  seed 1102: model 51.90  lru 42.92  lfu 18.00  oracle 54.84  [66s]
+  seed 1103: model 51.57  lru 42.86  lfu 17.16  oracle 54.63  [68s]
+  seed 1104: model 52.30  lru 42.92  lfu 17.64  oracle 55.15  [70s]
+  seed 1105: model 51.49  lru 42.62  lfu 17.55  oracle 54.51  [72s]
+  seed 1106: model 51.59  lru 42.64  lfu 17.29  oracle 54.61  [75s]
+  seed 1107: model 51.36  lru 42.59  lfu 18.28  oracle 54.62  [77s]
+  seed 1108: model 51.65  lru 42.88  lfu 18.16  oracle 54.75  [79s]
+
+zipf0.9_cap5pct: capacity 250; model trained on seed 142 (best iteration 95, threshold 0.30, validation hit rate 55.40%, admits 0.2% of misses) [84s]
+  seed 1101: model 55.16  lru 43.11  lfu 52.25  oracle 55.91  [90s]
+  seed 1102: model 55.43  lru 43.11  lfu 52.52  oracle 56.08  [95s]
+  seed 1103: model 55.38  lru 43.02  lfu 51.93  oracle 55.87  [101s]
+  seed 1104: model 55.75  lru 43.10  lfu 52.91  oracle 56.38  [107s]
+  seed 1105: model 55.38  lru 42.80  lfu 52.19  oracle 55.71  [113s]
+  seed 1106: model 54.81  lru 42.81  lfu 52.82  oracle 55.88  [119s]
+  seed 1107: model 55.16  lru 42.80  lfu 52.81  oracle 55.84  [125s]
+  seed 1108: model 55.45  lru 43.06  lfu 52.71  oracle 55.94  [131s]
+
+hit rate (%) after a warm-up of 20000 requests; lead = model minus best simple, in points
+  regime                          lru    lfu   rule  rule10  rule5  combo   best  model  oracle    lead     min     max  ahead  verdict
+  zipf0.6_cap10pct              23.89  31.50  35.87   34.65  35.47  36.18  36.18  36.37   38.29    0.19    0.12    0.35   8/8  below the bar
+  drift10000_zipf0.9_cap5pct    42.63  13.41  48.81   49.53  46.38  48.70  49.53  49.95   53.46    0.42    0.21    0.49   8/8  below the bar
+  drift20000_zipf0.9_cap5pct    42.80  17.85  51.33   51.02  48.48  51.19  51.33  51.65   54.73    0.32    0.22    0.39   8/8  below the bar
+  zipf0.9_cap5pct               42.98  52.52  55.57   54.99  55.32  55.65  55.66  55.32   55.95   -0.35   -0.67   -0.17   0/8  control
+
+chosen parameters and what the new rules add over the best of lru, lfu, rule, rule10:
+  zipf0.6_cap10pct             rule k=4 rule10 k=2 rule5 k=10 combo (a_b)=4_12; best simple per seed {'combo': 8}; new rules add +0.31 points
+  drift10000_zipf0.9_cap5pct   rule k=3 rule10 k=1 rule5 k=5 combo (a_b)=3_48; best simple per seed {'rule10': 8}; new rules add +0.00 points
+  drift20000_zipf0.9_cap5pct   rule k=3 rule10 k=2 rule5 k=7 combo (a_b)=3_48; best simple per seed {'rule': 8}; new rules add +0.00 points
+  zipf0.9_cap5pct              rule k=5 rule10 k=2 rule5 k=15 combo (a_b)=6_16; best simple per seed {'combo': 7, 'rule': 1}; new rules add +0.09 points
+
+bar: mean lead >= 1.0 point and ahead on >= 6 of 8 seeds, in at least one of 3 regimes
+regimes that pass: none
+VERDICT: bar missed; claim B is not supported in these regimes; no confirmation is run
+
+regression check, control regime zipf0.9_cap5pct (earlier: LRU 42.98, LFU 52.52, rule k=6 55.39, rule10 k=2 54.99): ok
+
+wrote data/scratch_trace/regime_model.json
