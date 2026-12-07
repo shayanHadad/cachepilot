@@ -2002,6 +2002,13 @@ miss.
 > conclusion about the rule is therefore a measured parity, not an open
 > question.
 
+> **Update:** richer features (value size, key namespace, client, write
+> history, longer key history, access gaps) did not change this conclusion on
+> real traces: the model's lead over the best simple policy stayed between 0.0
+> and 1.0 points (mean of 5 samples per cluster) and was 0.00 on a cluster that
+> was not used to choose anything (see "Richer Features and Training
+> Diagnostics on Real Traces (Scratch Study)").
+
 ### Trade-offs / Limitations
 
 - The burst code, the burst metrics work and the viral-traffic questions
@@ -2726,3 +2733,132 @@ right-censored rows are dropped (the bar is met on 0 of 3):
   periods are small (19,000 to 76,000 rows).
 - Revisit if features beyond the key history (key namespace, value size) are
   added to the model, or if a trace with strong popularity drift is available.
+
+> **Update:** the features this entry lists as missing (value size, client
+> identifier, key namespace, write history) were added in a follow-up study,
+> together with longer key history and access gaps. The room of the oracle was
+> not closed. See "Richer Features and Training Diagnostics on Real Traces
+> (Scratch Study)".
+
+---
+
+## Richer Features and Training Diagnostics on Real Traces (Scratch Study)
+
+### Problem
+
+The real-trace study ("Real Production Traces (Twitter Cache Traces, Scratch
+Study)") found that an oracle admission policy is 3.5 to 3.8 points of hit rate
+above the best simple policy, while the model gained 0.00 to 0.39 points. The
+model had only key-history features. Two questions were open: would features
+that a real service has (value size, key namespace, client, write history,
+longer key history) let the model use more of that room, and was the small gain
+caused by the training procedure (threshold grid, class weighting,
+hyperparameters, sample size) rather than by the features? The aim was a model
+that beats every other policy on real traces.
+
+### Decision
+
+A series of scratch studies. They are not logged as experiments and the scripts
+are not in the repository (`data/scratch_trace/`). Each had a bar fixed before
+its run, and each reused the project's own labeling, split, training and
+simulation code.
+
+- **Data.** The first 20 million reads of clusters 52, 24, 44 and 45 were
+  streamed again with every column and every operation (about 56 bytes per line
+  on cluster 24; 1.6 M, 0.14 M, 0.42 M and 3.6 M requests that are not reads on
+  52, 24, 44 and 45). Only reads are replayed through the cache; writes only
+  feed features of later reads.
+- **Feature groups** (look-back only): `size` (value size of the request, key
+  size), `namespace` (first token of the key, the 30 most frequent in the
+  training period), `writes` (writes so far, time since the last write, its
+  TTL), `client` (client id, distinct clients so far), `history` (all earlier
+  requests of the key, age of the key, 10-second and 30-second counts). `all`
+  is the five groups together.
+- **Repetition.** Five sampling salts per cluster. Salt 0 reproduces the earlier
+  sample: the project's own features on salt 0 gave exactly the earlier numbers
+  (+0.00, +0.39 and +0.12 points on clusters 52, 24 and 44). Capacity 5% of the
+  distinct keys, 10,000 distinct keys at most in the first round and 30,000 in
+  the second.
+- **Bar** (first two rounds): the mean over the salts of `all` minus the best of
+  LRU, LFU, the 1-minute rule and the 10-second rule, on the test period, at
+  least 1.0 points on at least 2 of the 3 training clusters. Cluster 45, which
+  was not used to choose anything, was the planned confirmation.
+- **Diagnostics** (salt 0, one sample per cluster): a threshold sweep from 0.0
+  to 0.9 plus thresholds from quantiles of the training scores, training
+  without `scale_pos_weight`, and three leaf and min-child settings.
+- **Temporal group** (third round): the gaps between the last 8 accesses of the
+  key and three exponentially decayed access counters (half-lives 10 s, 60 s and
+  300 s). Bar as before; the confirmation cluster was fixed beforehand by a
+  rule (the first cluster of the authors' list for admission and eviction
+  studies that was not used and is not marked low miss ratio: cluster 29, then
+  17) and was not run because the bar was missed.
+
+### Why
+
+Results, points of hit rate above the best simple policy on the test period,
+mean over 5 salts (measured, simulation):
+
+| cluster | best simple | project features | `all`, 10,000 keys | `all`, 30,000 keys | `all` + temporal | oracle room, 10,000 keys |
+| --- | --- | --- | --- | --- | --- | --- |
+| 52 | LRU | +0.01 | +0.01 | +0.00 | -0.07 | +3.17 |
+| 24 | rule | +0.13 | +0.48 | +0.34 | +0.40 | +2.74 |
+| 44 | rule | +0.16 | +0.97 | +0.94 | +0.85 | +3.91 |
+| 45 | LRU | +0.00 | +0.00 | +0.00 | not run | +3.19 |
+
+- The bar was missed on all 3 training clusters in each of the three rounds (the
+  closest value was +0.97 on cluster 44). On cluster 45 every variant had a lead
+  of +0.00 in both sample sizes, because the model admitted every miss.
+- The features did help a little: on clusters 24 and 44 the lead of `all` is
+  0.3 to 0.8 points above that of the project's features, and `all` is ahead of
+  the best simple policy on every one of the 10 salts of those two clusters
+  (differences of printed rates, 0.07 to 1.90 points). The groups with the
+  largest effect on cluster 44 were `writes` (+0.70) and `size` (+0.61), on
+  cluster 24 `client` (+0.46) and `history` (+0.37); the spread between groups
+  is of the order of the noise (sd 0.2 to 0.4).
+- A larger sample did not help (30,000 keys against 10,000), so the amount of
+  data was not the limit. The temporal group lowered the lead on all 3 clusters
+  (`all` + temporal minus `all`: -0.08, -0.08 and -0.11 points).
+- The training procedure was not the cause. In the diagnostics the best
+  threshold chosen by looking at the test period (optimistic) was 0.0 on
+  clusters 52 and 45, that is admit everything, and between 0.15 and 0.3 on
+  clusters 24 and 44, inside the project's grid. Training without
+  `scale_pos_weight` and three other leaf settings moved the lead by about 0.1
+  points on cluster 44 (+0.71 to +0.80) and by up to 0.6 points on cluster 24,
+  which is the noise of choosing a threshold on a small validation period. The
+  best optimistic lead over all configurations was +0.83 on cluster 24 and +1.21
+  on cluster 44, and 0.00 on clusters 52 and 45. A bar of 1.0 point was
+  therefore close to what this approach could reach even with the test period
+  visible.
+- Derived, not measured: about 0.9 points of hit rate at a MongoDB read of about
+  1.07 ms (Experiment 8) is about 0.01 ms of server-side latency, below the
+  0.02 ms parity limit.
+- Hypothesis: the model separates keys well (test AUC 0.84 to 0.96) but its
+  scores are nearly two-level (on cluster 24 the median score is 0.95 and the
+  95th and 99th percentiles are both 0.99), so most of the signal is "the key
+  was seen in the last minute", and the oracle's remaining room is information
+  about the future that key-side features cannot hold.
+
+The study is closed. The claim that the ML policy beats every policy on real
+traces is not made: it is ahead of the best simple policy on two clusters by
+less than 1 point and level with LRU on two others, and the confirmation on an
+untouched cluster failed. No service campaign was run on trace data.
+
+### Trade-offs / Limitations
+
+- The salts are different samples of keys from the same stretch of the same
+  trace, not independent traces; the real spread between clusters and times is
+  larger than the printed sd.
+- The best simple policy is chosen per salt on the test period, which favors the
+  baselines and makes the printed leads conservative.
+- The simulator does not model writes invalidating cached entries or TTL
+  expiry, and time is the replay clock (read index divided by 100), so write
+  and TTL features only act as model inputs.
+- On cluster 45 the trace shows a value size of zero on 33 to 41% of reads (0.3
+  to 3% on the others), so it was not a clean test of the size features; the
+  model admitted everything there, so this did not change its result.
+- Three rounds on the same training clusters and one confirmation cluster:
+  every further attempt after a missed bar makes a later number less reliable.
+- Revisit if the model is given control of eviction (the usual place where
+  learned cache policies gain on these traces), a training target other than
+  reuse before the cache fills is used, a trace with strong popularity drift is
+  available, or latency is measured on a service fed with trace data.

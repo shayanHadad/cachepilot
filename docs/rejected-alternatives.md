@@ -682,3 +682,51 @@ without that choice, and were used instead (see "Real Production Traces
 **Revisit if:** The public traces turn out to be unusable (for example no
 access to the data), or a controlled amount of drift is needed to measure how
 the model's advantage grows with it.
+
+---
+
+## Downloading Longer Trace Slices to Enlarge the Sample
+
+**Date:** 2026-12-07
+
+**Rejected alternative:** Streaming 100 million reads or more of each cluster
+instead of 20 million, to give the model more training data.
+
+**Why it was considered:** The samples of the first study were small (31,000
+requests on cluster 52), and a longer slice looks like the direct way to a
+larger training period.
+
+**Why it was rejected:** The size of a sample is set by the cap on distinct
+keys, not by the length of the file: with five times more reads the number of
+distinct keys grows too, and the sampling rate falls. A larger sample from the
+same files (30,000 distinct keys instead of 10,000, two to five times more
+requests) did not raise the lead of the model (+0.00, +0.34 and +0.94 points
+against +0.01, +0.48 and +0.97). A longer download would also need more memory
+than the loader has.
+
+**Revisit if:** Popularity drift over days is the question, since a one-week
+trace is only seen through its first 21 to 109 minutes here.
+
+---
+
+## Further Feature Tuning on the Same Clusters After Missed Bars
+
+**Date:** 2026-12-07
+
+**Rejected alternative:** Adding more feature groups and trying more settings
+on clusters 52, 24 and 44 until the bar of 1.0 points was met.
+
+**Why it was considered:** The lead on cluster 44 was 0.97 points, only 0.03
+under the bar, and the aim was the highest possible lead.
+
+**Why it was rejected:** Each attempt after a miss makes the next number less
+reliable, because groups and settings would be chosen on the data that decides
+the bar. The diagnostics also showed little left to find in the training
+procedure (the best lead with the test period visible was +1.21 points on the
+best cluster), and the temporal group lowered the lead on all three clusters.
+A claim needs a cluster that was not used to choose anything, and the one used
+for that (cluster 45) had a lead of 0.00.
+
+**Revisit if:** A different kind of information is added (eviction decisions, a
+different training target), with a new bar and a confirmation cluster fixed
+beforehand.
