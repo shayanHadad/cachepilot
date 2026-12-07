@@ -1156,4 +1156,150 @@ posts, capacity 250, Zipf 0.9, stationary traffic), 3 seeds, a sequential
 client at 100 requests per second, a local database with a simulated constant
 wait, and it does not separate the ML policy from the rule.
 
+---
+
+## Experiment 10 — Replication of Experiment 9 on new seeds (a fixed 3 ms wait on every MongoDB read)
+
+**Date:** 2026-12-08
+**Commit hash:** 54919447c18ec1df85827c54a733e32f8fb101bd — recorded as `git`
+in all 15 `meta.json` files without a `+dirty` suffix. Since the commit of
+Experiment 9 (`bf37174`) only documentation files changed, so the Go service,
+the ML service, the model and the tools are the same as in Experiment 9.
+
+**Parameters:**
+
+- Command: `python evaluation/run_latency.py --campaign
+  data/latency_runs/exp10 --seeds 1004 1005 1006 --ml-gate-min-frequency 5
+  --ml-async-queue 256 --read-delay-ms 3`, then `python
+  evaluation/aggregate_latency.py data/latency_runs/exp10 --out
+  data/latency_runs/exp10/report.json` and the same tool with `--reference
+  lru`, `rule` and `lfu`, with the ML service virtual environment; the
+  generator ran with `/usr/bin/python3`. Campaign settings and the run order
+  are in `campaign.json`.
+- Identical to Experiment 9 in the workload, the policies, the model
+  (`lightgbm-40b5939e`, threshold 0.25, gate 5, background decisions with a
+  queue of 256), the 3 ms read wait, the capacity (250), `zipf_param` 0.9, 100
+  requests per second, 30,000 requests per run, `--keep-alive`, the measured
+  window (the last 10,000 requests), `--order-seed 7` and the validity rules.
+  The one change: seeds 1004, 1005 and 1006 instead of 1001 to 1003. These
+  seeds had not been used in a latency campaign before (they are among the
+  offline evaluation seeds 1001 to 1008 and are not training seeds). The order
+  of the policies inside a seed differs from Experiment 9 because the random
+  order is drawn per seed: 1004 lfu, rule, none, ml, lru; 1005 ml, rule, none,
+  lfu, lru; 1006 none, lfu, ml, rule, lru.
+- Purpose: to see whether the direction and size of the differences of
+  Experiment 9 repeat on seeds that were not used for it. It gives two
+  campaign means per difference, not a per-seed estimate of the noise.
+- Duration: 1 h 15 m 39.988 s (302 s per run, 304 s for `ml`).
+- System clock: `System clock synchronized: yes` before the campaign (the
+  selected time source had an offset of -7.3 ms and reach 377). At the check
+  after it (about 1 to 2 minutes after the last run ended, from the terminal
+  timestamps) it was `no`: the selected source had reach 1, a delay of about
+  1,050 ms, and two sources showed `.STEP.`; the offsets were -180 to -257 ms
+  with a jitter of about 300 ms, which is not reliable at such a delay. A
+  later check, not stored in a file, still showed `no` with offsets of about
+  222 to 245 ms. The state of the clock during the runs was not recorded. What
+  was checked: the rate check (within 2% of 100 requests per second), the
+  order of the keys and all other validity rules passed in all 15 runs, and in
+  Experiment 6 a clock jump had made two runs invalid (it was caught by the
+  rate check). This is indirect evidence, not proof; it is a limitation of
+  this experiment, not a reason to discard it. The state of the machine before
+  and after each run is in `meta.json` and was not changed. The service was
+  not touched.
+
+**Expectation and decision bars (written before the official run; also in the local file `data/latency_runs/exp10/bars.txt`):**
+
+- Expectation (from Experiment 9, not a measurement): the server-side mean of
+  the ML policy minus `none` about -2.4 ms, minus `lru` about -0.49 ms, minus
+  `lfu` about -0.1 ms and minus the rule about 0.
+- Bars: every run valid; the server-side mean of the ML policy below those of
+  `none`, `lru` and `lfu` on each of the 3 seeds; the difference to the rule
+  within 0.02 ms (parity, whatever its sign).
+- Stated beforehand: if the bar against LFU is missed, the advantage of 0.095
+  ms over LFU in Experiment 9 is reported as within the noise. Only
+  differences inside one campaign are compared. A comparison of the
+  differences of the two campaigns is an exploratory analysis and replaces no
+  bar.
+
+**Raw result:**
+
+All 15 runs were valid on the first pass; no run was repeated. Mean over the 3
+seeds in the measured window, latencies in ms:
+
+| policy | hit rate | client mean | client p95 | client p99 | server mean | server p95 | server p99 | read (fetch) | decision |
+| ------ | -------- | ----------- | ---------- | ---------- | ----------- | ---------- | ---------- | ------------ | -------- |
+| none   | 0.0%     | 7.69        | 8.56       | 8.97       | 4.544       | 4.954      | 5.030      | 4.499        | 0.000    |
+| lru    | 43.0%    | 5.76        | 8.55       | 8.88       | 2.640       | 4.957      | 5.028      | 4.543        | 0.000    |
+| lfu    | 52.3%    | 5.32        | 8.51       | 8.80       | 2.216       | 4.940      | 5.025      | 4.532        | 0.000    |
+| rule   | 54.5%    | 5.25        | 8.53       | 8.86       | 2.121       | 4.946      | 5.020      | 4.543        | 0.000    |
+| ml     | 54.7%    | 5.25        | 8.53       | 8.83       | 2.111       | 4.939      | 5.019      | 4.544        | 0.000    |
+
+The hit rates differ from those of Experiment 9 because the seeds, and so the
+request plans, differ. The `decision` column is 0 for the `ml` policy because
+the model is asked in the background.
+
+The ML policy against each other policy on the same seeds (negative: the ML
+policy is faster), with the seeds on which the ML policy was faster:
+
+| against | server mean     | server p95 | client mean    | client p95 |
+| ------- | --------------- | ---------- | -------------- | ---------- |
+| none    | -2.4327 ms, 3/3 | -0.0147 ms | -2.433 ms, 3/3 | -0.031 ms  |
+| lru     | -0.5284 ms, 3/3 | -0.0183 ms | -0.506 ms, 3/3 | -0.016 ms  |
+| lfu     | -0.1049 ms, 3/3 | -0.0010 ms | -0.069 ms, 3/3 | +0.019 ms  |
+| rule    | -0.0096 ms, 3/3 | -0.0073 ms | +0.008 ms, 1/3 | +0.007 ms  |
+
+- Against the bars: all three met. Every run was valid; the server-side mean
+  of the ML policy was below `none`, `lru` and `lfu` on all 3 seeds, and
+  0.0096 ms below the rule, within the parity limit of 0.02 ms.
+- Against the expectation: measured -2.433, -0.528, -0.105 and -0.0096 ms
+  against the expected -2.4, -0.49, -0.1 and 0.
+- Exploratory comparison with Experiment 9 (the differences of the two
+  campaign means, server-side mean; a comparison between campaigns, not a
+  bar): none -2.389 and -2.433 ms, lru -0.492 and -0.528 ms, lfu -0.095 and
+  -0.105 ms, rule -0.0155 and -0.0096 ms. The two campaigns differ by 0.044,
+  0.036, 0.010 and 0.006 ms. The advantage over LFU, which was the one close
+  to the measurement noise, repeated.
+- The rule: the ML policy was ahead of it by 0.0096 ms on the server side on 3
+  of 3 seeds here (2 of 3 in Experiment 9), but on the client side on 1 of 3
+  seeds (+0.008 ms), and the difference is below the parity limit. The
+  measured read time of the ML runs (4.544 ms) and of the rule runs (4.543 ms)
+  is the same here, so the difference is about what the hit-rate gap of about
+  0.2 points explains (derived from rounded hit rates, about 0.2% of a 4.5 ms
+  read, near 0.009 ms). Parity, not a result for the ML policy.
+- The tail: the server-side p99 of all five policies is within 0.011 ms (5.019
+  to 5.030 ms), and the ML policy has the lowest. The lower p99 of the rule in
+  Experiment 9 (4.909 ms) did not repeat (here 5.020 ms); the cause of either
+  was not examined.
+- Absolute latencies are higher than in Experiment 9: the mean read 4.50 to
+  4.54 ms against 4.34 to 4.40 ms, and `none` 4.544 ms against 4.399 ms on the
+  server side. The cause was not examined (a comparison between two
+  campaigns), which is why only differences inside one campaign are used.
+- Derived from the measured parts, not a measurement: the ML policy has a
+  lower mean server-side latency than LFU when a MongoDB read takes more than
+  0.00 ms (rounded), than LRU above 0.03 ms and than no cache above 0.02 ms;
+  against the rule the formula gives 0.21 ms, which is not meaningful because
+  the two hit rates differ by only about 0.2 points.
+- Related raw files: `docs/raw-results/exp-10-latency-report.txt` (the
+  aggregator's output), `exp-10-latency-report.json` and
+  `exp-10-latency-references.txt` (the differences with `lru`, `rule` and
+  `lfu` as reference). Per-run logs and the clock snapshots are stored locally
+  under `data/latency_runs/exp10/` (not in the repository).
+
+**Deviations from the plan:** none in the protocol; no run was invalid or
+repeated. One limitation: the clock check after the campaign reported the
+clock as not synchronised (see Parameters). Not run: a real network delay or a
+delay with jitter, a second wait value, a bursty workload (outside the scope),
+a request rate above 100 per second or concurrent clients, other capacities or
+skews, and a per-seed noise estimate (only two campaign means exist per
+difference).
+
+**One-line conclusion:** on seeds 1004 to 1006 with the same fixed 3 ms wait,
+the server-side mean of the ML policy (2.111 ms) was below no cache (4.544
+ms), LRU (2.640 ms) and LFU (2.216 ms) on all 3 seeds and level with the
+in-process rule (2.121 ms; 0.0096 ms lower), so all bars are met and the
+differences repeat those of Experiment 9 within 0.05 ms; the result is still
+for one configuration, a sequential client, a simulated constant wait, and it
+does not separate the ML policy from the rule; the clock was not synchronised
+at the check after the campaign and its state during the runs is unknown.
+
 <!-- Add real experiments here going forward -->

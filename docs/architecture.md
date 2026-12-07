@@ -2027,6 +2027,18 @@ miss.
 > The wait is constant and simulated, and the result does not separate the ML
 > policy from the rule.
 
+> **Update:** the response-time claim was measured a fifth time, as a
+> repetition of Experiment 9 on new seeds (1004 to 1006; Experiment 10 in
+> `experiment-log.md`). On all 3 seeds the ML policy was faster than no cache
+> (-2.433 ms), LRU (-0.528 ms) and LFU (-0.105 ms) on the server side, and
+> level with the rule (-0.0096 ms, faster on 3 of 3 seeds, which is parity).
+> The differences were within 0.05 ms of those of Experiment 9, so the claim
+> against no cache, LRU and LFU repeated on seeds that were not used before
+> for latency. The system clock was synchronised before the campaign and not
+> at the check after it; the state during the runs was not recorded (see the
+> entry for what was checked). The conclusion about the rule is unchanged:
+> parity.
+
 ### Trade-offs / Limitations
 
 - The burst code, the burst metrics work and the viral-traffic questions
@@ -3029,6 +3041,16 @@ passes it to the service of every policy and records it in `campaign.json` and
   -2.389 ms, minus LRU -0.492 ms and minus LFU -0.095 ms (3 of 3 seeds each),
   and minus the rule -0.0155 ms (2 of 3 seeds, parity). The calculation made
   before the run from Experiment 8 had -2.2, -0.48, -0.10 and 0.
+
+> **Update:** Experiment 10 repeated this campaign on seeds 1004 to 1006. The
+> server-side mean of the ML policy minus no cache, LRU and LFU was -2.433,
+> -0.528 and -0.105 ms (faster on 3 of 3 seeds each), within 0.05 ms of the
+> differences above (0.010 ms for LFU), and minus the rule -0.0096 ms (3 of 3
+> seeds, parity). The rule's lower p99 seen here did not repeat (all five
+> policies were within 0.011 ms at p99). The absolute latencies were higher
+> than in this campaign (the read 4.50 to 4.54 ms against 4.34 to 4.40 ms;
+> cause not examined), which is why only differences inside one campaign are
+> compared.
 
 ### Trade-offs / Limitations
 
