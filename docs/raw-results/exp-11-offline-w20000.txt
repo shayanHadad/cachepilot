@@ -1,0 +1,90 @@
+code_version 7a2de9fff3086c7647d5459c957c1bd5251bffe8
+model lightgbm-40b5939e threshold 0.25
+posts 5000 post_ids_sha256 08fd32d78b4d6ad273206a3772952be28428b7a5b1e0e570a7370cc828fc8203
+seeds [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008] requests 60000 rps 100.0 zipf 0.9 burst_share 0.1 capacity 250 warmup 20000
+
+rules tuned on seed 142 (train period, validation tail): frequency_1min k=6, frequency_10s k=2
+  hit rate by k, frequency_1min:  1:48.68  2:52.69  3:55.71  4:56.38  5:56.86  6:57.21  7:54.44  8:52.36  9:51.35  10:49.29  11:47.31  12:45.93
+  hit rate by k, frequency_10s:   1:53.32  2:56.51  3:53.42  4:47.15  5:43.94  6:40.43  7:38.67  8:35.96  9:33.72  10:32.00  11:31.24  12:29.39
+reproduction check, seed 142 last 12000 requests (model never saw them):
+  lru 46.22  lfu 53.62  rule 58.24  rule10 57.18  model 57.99
+
+[stationary]
+  seed 1001  lru 43.28  lfu 53.18  rule 55.95  rule10 55.47  model 55.94   model admit 0.55% of misses  bursts 0  [17s]
+  seed 1002  lru 43.24  lfu 52.64  rule 55.67  rule10 55.20  model 55.76   model admit 0.57% of misses  bursts 0  [25s]
+  seed 1003  lru 42.81  lfu 51.98  rule 55.56  rule10 54.91  model 55.46   model admit 0.57% of misses  bursts 0  [34s]
+  seed 1004  lru 42.92  lfu 53.07  rule 55.70  rule10 54.98  model 55.93   model admit 0.60% of misses  bursts 0  [42s]
+  seed 1005  lru 43.60  lfu 52.54  rule 56.02  rule10 55.66  model 56.22   model admit 0.62% of misses  bursts 0  [51s]
+  seed 1006  lru 42.21  lfu 52.09  rule 54.63  rule10 54.10  model 54.69   model admit 0.68% of misses  bursts 0  [59s]
+  seed 1007  lru 43.49  lfu 52.70  rule 55.90  rule10 55.28  model 56.07   model admit 0.65% of misses  bursts 0  [68s]
+  seed 1008  lru 42.99  lfu 51.80  rule 55.30  rule10 55.19  model 55.55   model admit 0.56% of misses  bursts 0  [76s]
+
+[burst]
+  seed 1001  lru 46.98  lfu 55.40  rule 58.38  rule10 58.34  model 58.55   model admit 0.55% of misses  bursts 12  [85s]
+  seed 1002  lru 46.49  lfu 53.87  rule 57.93  rule10 57.81  model 58.25   model admit 0.54% of misses  bursts 11  [94s]
+  seed 1003  lru 45.83  lfu 53.09  rule 57.71  rule10 57.20  model 57.56   model admit 0.57% of misses  bursts 9  [103s]
+  seed 1004  lru 45.84  lfu 54.28  rule 57.61  rule10 57.39  model 57.92   model admit 0.64% of misses  bursts 13  [111s]
+  seed 1005  lru 45.65  lfu 54.10  rule 57.38  rule10 57.12  model 57.55   model admit 0.62% of misses  bursts 6  [120s]
+  seed 1006  lru 46.96  lfu 53.14  rule 57.68  rule10 57.64  model 58.10   model admit 0.69% of misses  bursts 15  [128s]
+  seed 1007  lru 44.36  lfu 52.79  rule 56.35  rule10 55.99  model 56.51   model admit 0.66% of misses  bursts 6  [137s]
+  seed 1008  lru 43.83  lfu 52.45  rule 55.60  rule10 55.80  model 56.10   model admit 0.61% of misses  bursts 6  [146s]
+
+stationary: hit rate after warm-up (20000 requests excluded)
+  policy     mean %     sd
+  lru         43.07   0.44
+  lfu         52.50   0.50
+  rule        55.59   0.45
+  rule10      55.10   0.47
+  model       55.70   0.48
+  model minus  mean pts     sd   wins
+  lru             12.63   0.16   8/8
+  lfu              3.20   0.43   8/8
+  rule             0.11   0.13   6/8
+  rule10           0.60   0.18   8/8
+  rule10 minus rule (not the model):
+                  -0.49   0.19   0/8
+stationary: hit rate over all requests
+  policy     mean %     sd
+  lru         42.96   0.31
+  lfu         51.95   0.35
+  rule        52.46   0.26
+  rule10      53.45   0.27
+  model       54.23   0.24
+  model minus  mean pts     sd   wins
+  lru             11.26   0.18   8/8
+  lfu              2.28   0.36   8/8
+  rule             1.76   0.10   8/8
+  rule10           0.77   0.11   8/8
+  rule10 minus rule (not the model):
+                   0.99   0.14   8/8
+
+burst: hit rate after warm-up (20000 requests excluded)
+  policy     mean %     sd
+  lru         45.74   1.14
+  lfu         53.64   0.96
+  rule        57.33   0.91
+  rule10      57.16   0.87
+  model       57.57   0.86
+  model minus  mean pts     sd   wins
+  lru             11.83   0.36   8/8
+  lfu              3.93   0.61   8/8
+  rule             0.24   0.20   7/8
+  rule10           0.41   0.11   8/8
+  rule10 minus rule (not the model):
+                  -0.17   0.22   1/8
+burst: hit rate over all requests
+  policy     mean %     sd
+  lru         45.60   0.95
+  lfu         53.41   0.77
+  rule        54.24   0.72
+  rule10      55.45   0.72
+  model       56.11   0.73
+  model minus  mean pts     sd   wins
+  lru             10.51   0.27   8/8
+  lfu              2.71   0.40   8/8
+  rule             1.88   0.17   8/8
+  rule10           0.66   0.09   8/8
+  rule10 minus rule (not the model):
+                   1.21   0.17   8/8
+
+wrote data/eval_runs/offline_w20000.json

@@ -1,0 +1,3643 @@
+{
+  "seeds": [
+    {
+      "seed": 1101,
+      "plan_sha256": "5dcf998248422bae4078ee934dc64c39d8c434d6ee6e0ab0d3efe72d2fc1cc95",
+      "bursts": 12,
+      "qualifying": 11
+    },
+    {
+      "seed": 1102,
+      "plan_sha256": "2cd6d4c0d70b2c9b0a610b03ee8fc5eec2a9893a70b9d4ff6e6add1f20bc31fb",
+      "bursts": 12,
+      "qualifying": 11
+    },
+    {
+      "seed": 1103,
+      "plan_sha256": "cf879860bc6eef115e995f3bbf77e4e79bd291dacdfe0cd5bca1e4f761a0b914",
+      "bursts": 12,
+      "qualifying": 12
+    },
+    {
+      "seed": 1104,
+      "plan_sha256": "45cc3207568b06ea2c4c1323f2f1c1ec584d7489132b4bd7689dfaaf0f4bfd8b",
+      "bursts": 13,
+      "qualifying": 8
+    },
+    {
+      "seed": 1105,
+      "plan_sha256": "e55e81b871a84c954f5f3c991ace6a6151ac170d418fd0eecc40a340b58ddced",
+      "bursts": 11,
+      "qualifying": 10
+    },
+    {
+      "seed": 1106,
+      "plan_sha256": "c21aac0be57af309ca3c9e3f8c8197a248978fd056e0f494f7bf63c384db8b17",
+      "bursts": 14,
+      "qualifying": 9
+    },
+    {
+      "seed": 1107,
+      "plan_sha256": "ea55d39498d1b0240c75aac7870da4006099328eaae7ff9fb5b15a63c5906925",
+      "bursts": 6,
+      "qualifying": 6
+    },
+    {
+      "seed": 1108,
+      "plan_sha256": "898269f4a4d5483520be2a8dc8fe6acea8338240c2bac4d81dcd4df30227d1b8",
+      "bursts": 12,
+      "qualifying": 10
+    }
+  ],
+  "rule_k": 6,
+  "rule10_k": 2,
+  "summary": {
+    "bursts": 77,
+    "policies": {
+      "lru": {
+        "position_median": 0.0,
+        "position_mean": 0.0,
+        "position_p90": 0.0,
+        "delay_requests_median": 8.0,
+        "never_admitted": 0,
+        "burst_request_hit_rate": 0.9965803615046409
+      },
+      "rule": {
+        "position_median": 6.0,
+        "position_mean": 5.545454545454546,
+        "position_p90": 6.0,
+        "delay_requests_median": 70.0,
+        "never_admitted": 0,
+        "burst_request_hit_rate": 0.9779277878935915
+      },
+      "rule10": {
+        "position_median": 2.0,
+        "position_mean": 2.0,
+        "position_p90": 2.0,
+        "delay_requests_median": 29.0,
+        "never_admitted": 0,
+        "burst_request_hit_rate": 0.9901407825198739
+      },
+      "model": {
+        "position_median": 2.0,
+        "position_mean": 2.116883116883117,
+        "position_p90": 4.0,
+        "delay_requests_median": 28.0,
+        "never_admitted": 0,
+        "burst_request_hit_rate": 0.9894746191766222
+      }
+    },
+    "model_minus_rule": {
+      "median": -3.0,
+      "mean": -3.4285714285714284,
+      "earlier": 77,
+      "same": 0,
+      "later": 0
+    },
+    "verdict": "model earlier"
+  },
+  "bursts": [
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 8,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 50,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 29,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 16,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "hits": {
+        "lru": [
+          301,
+          302
+        ],
+        "rule": [
+          295,
+          302
+        ],
+        "rule10": [
+          299,
+          302
+        ],
+        "model": [
+          300,
+          302
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 0
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 12,
+        "detected": true,
+        "burst_requests": 244
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 88,
+        "detected": true,
+        "burst_requests": 244
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 25,
+        "detected": true,
+        "burst_requests": 244
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 21,
+        "detected": true,
+        "burst_requests": 244
+      },
+      "hits": {
+        "lru": [
+          243,
+          244
+        ],
+        "rule": [
+          237,
+          244
+        ],
+        "rule10": [
+          241,
+          244
+        ],
+        "model": [
+          242,
+          244
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 1
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 2,
+        "detected": true,
+        "burst_requests": 305
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 45,
+        "detected": true,
+        "burst_requests": 305
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 11,
+        "detected": true,
+        "burst_requests": 305
+      },
+      "model": {
+        "position": 2,
+        "delay_requests": 11,
+        "detected": true,
+        "burst_requests": 305
+      },
+      "hits": {
+        "lru": [
+          304,
+          305
+        ],
+        "rule": [
+          299,
+          305
+        ],
+        "rule10": [
+          302,
+          305
+        ],
+        "model": [
+          302,
+          305
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 2
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 30,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 93,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 54,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "model": {
+        "position": 4,
+        "delay_requests": 77,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "hits": {
+        "lru": [
+          292,
+          293
+        ],
+        "rule": [
+          286,
+          293
+        ],
+        "rule10": [
+          290,
+          293
+        ],
+        "model": [
+          288,
+          293
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 3
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 6,
+        "detected": true,
+        "burst_requests": 270
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 52,
+        "detected": true,
+        "burst_requests": 270
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 14,
+        "detected": true,
+        "burst_requests": 270
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 20,
+        "detected": true,
+        "burst_requests": 270
+      },
+      "hits": {
+        "lru": [
+          269,
+          270
+        ],
+        "rule": [
+          263,
+          270
+        ],
+        "rule10": [
+          267,
+          270
+        ],
+        "model": [
+          266,
+          270
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 4
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 14,
+        "detected": true,
+        "burst_requests": 224
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 86,
+        "detected": true,
+        "burst_requests": 224
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 38,
+        "detected": true,
+        "burst_requests": 224
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 40,
+        "detected": true,
+        "burst_requests": 224
+      },
+      "hits": {
+        "lru": [
+          223,
+          224
+        ],
+        "rule": [
+          217,
+          224
+        ],
+        "rule10": [
+          221,
+          224
+        ],
+        "model": [
+          220,
+          224
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 5
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 7,
+        "detected": true,
+        "burst_requests": 291
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 53,
+        "detected": true,
+        "burst_requests": 291
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 16,
+        "detected": true,
+        "burst_requests": 291
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 15,
+        "detected": true,
+        "burst_requests": 291
+      },
+      "hits": {
+        "lru": [
+          290,
+          291
+        ],
+        "rule": [
+          284,
+          291
+        ],
+        "rule10": [
+          288,
+          291
+        ],
+        "model": [
+          289,
+          291
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 6
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 8,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 47,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 27,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 14,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "hits": {
+        "lru": [
+          301,
+          302
+        ],
+        "rule": [
+          295,
+          302
+        ],
+        "rule10": [
+          299,
+          302
+        ],
+        "model": [
+          300,
+          302
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 7
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 11,
+        "detected": true,
+        "burst_requests": 267
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 106,
+        "detected": true,
+        "burst_requests": 267
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 40,
+        "detected": true,
+        "burst_requests": 267
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 52,
+        "detected": true,
+        "burst_requests": 267
+      },
+      "hits": {
+        "lru": [
+          266,
+          267
+        ],
+        "rule": [
+          260,
+          267
+        ],
+        "rule10": [
+          264,
+          267
+        ],
+        "model": [
+          263,
+          267
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 8
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 2,
+        "detected": true,
+        "burst_requests": 276
+      },
+      "rule": {
+        "position": 3,
+        "delay_requests": 55,
+        "detected": true,
+        "burst_requests": 276
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 54,
+        "detected": true,
+        "burst_requests": 276
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 17,
+        "detected": true,
+        "burst_requests": 276
+      },
+      "hits": {
+        "lru": [
+          275,
+          276
+        ],
+        "rule": [
+          272,
+          276
+        ],
+        "rule10": [
+          276,
+          276
+        ],
+        "model": [
+          274,
+          276
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 9
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 27,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "rule": {
+        "position": 3,
+        "delay_requests": 31,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 30,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 29,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "hits": {
+        "lru": [
+          289,
+          290
+        ],
+        "rule": [
+          286,
+          290
+        ],
+        "rule10": [
+          287,
+          290
+        ],
+        "model": [
+          288,
+          290
+        ]
+      },
+      "seed": 1101,
+      "burst_id": 10
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 5,
+        "detected": true,
+        "burst_requests": 291
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 94,
+        "detected": true,
+        "burst_requests": 291
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 49,
+        "detected": true,
+        "burst_requests": 291
+      },
+      "model": {
+        "position": 4,
+        "delay_requests": 79,
+        "detected": true,
+        "burst_requests": 291
+      },
+      "hits": {
+        "lru": [
+          290,
+          291
+        ],
+        "rule": [
+          284,
+          291
+        ],
+        "rule10": [
+          288,
+          291
+        ],
+        "model": [
+          286,
+          291
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 0
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 21,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 95,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 49,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 59,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "hits": {
+        "lru": [
+          289,
+          290
+        ],
+        "rule": [
+          283,
+          290
+        ],
+        "rule10": [
+          287,
+          290
+        ],
+        "model": [
+          286,
+          290
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 1
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 16,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 101,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 33,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 26,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "hits": {
+        "lru": [
+          305,
+          306
+        ],
+        "rule": [
+          299,
+          306
+        ],
+        "rule10": [
+          303,
+          306
+        ],
+        "model": [
+          304,
+          306
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 2
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 10,
+        "detected": true,
+        "burst_requests": 303
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 49,
+        "detected": true,
+        "burst_requests": 303
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 24,
+        "detected": true,
+        "burst_requests": 303
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 31,
+        "detected": true,
+        "burst_requests": 303
+      },
+      "hits": {
+        "lru": [
+          302,
+          303
+        ],
+        "rule": [
+          296,
+          303
+        ],
+        "rule10": [
+          300,
+          303
+        ],
+        "model": [
+          299,
+          303
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 3
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 15,
+        "detected": true,
+        "burst_requests": 281
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 86,
+        "detected": true,
+        "burst_requests": 281
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 40,
+        "detected": true,
+        "burst_requests": 281
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 42,
+        "detected": true,
+        "burst_requests": 281
+      },
+      "hits": {
+        "lru": [
+          280,
+          281
+        ],
+        "rule": [
+          274,
+          281
+        ],
+        "rule10": [
+          278,
+          281
+        ],
+        "model": [
+          277,
+          281
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 4
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 1,
+        "detected": true,
+        "burst_requests": 296
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 57,
+        "detected": true,
+        "burst_requests": 296
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 22,
+        "detected": true,
+        "burst_requests": 296
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 32,
+        "detected": true,
+        "burst_requests": 296
+      },
+      "hits": {
+        "lru": [
+          295,
+          296
+        ],
+        "rule": [
+          289,
+          296
+        ],
+        "rule10": [
+          293,
+          296
+        ],
+        "model": [
+          292,
+          296
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 5
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 14,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 97,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 53,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 74,
+        "detected": true,
+        "burst_requests": 290
+      },
+      "hits": {
+        "lru": [
+          289,
+          290
+        ],
+        "rule": [
+          283,
+          290
+        ],
+        "rule10": [
+          287,
+          290
+        ],
+        "model": [
+          286,
+          290
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 6
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 9,
+        "detected": true,
+        "burst_requests": 299
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 120,
+        "detected": true,
+        "burst_requests": 299
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 51,
+        "detected": true,
+        "burst_requests": 299
+      },
+      "model": {
+        "position": 5,
+        "delay_requests": 107,
+        "detected": true,
+        "burst_requests": 299
+      },
+      "hits": {
+        "lru": [
+          298,
+          299
+        ],
+        "rule": [
+          292,
+          299
+        ],
+        "rule10": [
+          296,
+          299
+        ],
+        "model": [
+          293,
+          299
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 7
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 4,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 77,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 20,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 10,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "hits": {
+        "lru": [
+          270,
+          271
+        ],
+        "rule": [
+          264,
+          271
+        ],
+        "rule10": [
+          268,
+          271
+        ],
+        "model": [
+          269,
+          271
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 8
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 5,
+        "detected": true,
+        "burst_requests": 297
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 57,
+        "detected": true,
+        "burst_requests": 297
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 17,
+        "detected": true,
+        "burst_requests": 297
+      },
+      "model": {
+        "position": 4,
+        "delay_requests": 41,
+        "detected": true,
+        "burst_requests": 297
+      },
+      "hits": {
+        "lru": [
+          296,
+          297
+        ],
+        "rule": [
+          290,
+          297
+        ],
+        "rule10": [
+          294,
+          297
+        ],
+        "model": [
+          292,
+          297
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 9
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 9,
+        "detected": true,
+        "burst_requests": 288
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 90,
+        "detected": true,
+        "burst_requests": 288
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 57,
+        "detected": true,
+        "burst_requests": 288
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 24,
+        "detected": true,
+        "burst_requests": 288
+      },
+      "hits": {
+        "lru": [
+          287,
+          288
+        ],
+        "rule": [
+          281,
+          288
+        ],
+        "rule10": [
+          285,
+          288
+        ],
+        "model": [
+          286,
+          288
+        ]
+      },
+      "seed": 1102,
+      "burst_id": 10
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 27,
+        "detected": true,
+        "burst_requests": 282
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 90,
+        "detected": true,
+        "burst_requests": 282
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 36,
+        "detected": true,
+        "burst_requests": 282
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 28,
+        "detected": true,
+        "burst_requests": 282
+      },
+      "hits": {
+        "lru": [
+          281,
+          282
+        ],
+        "rule": [
+          276,
+          282
+        ],
+        "rule10": [
+          279,
+          282
+        ],
+        "model": [
+          280,
+          282
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 0
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 10,
+        "detected": true,
+        "burst_requests": 276
+      },
+      "rule": {
+        "position": 4,
+        "delay_requests": 56,
+        "detected": true,
+        "burst_requests": 276
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 45,
+        "detected": true,
+        "burst_requests": 276
+      },
+      "model": {
+        "position": 2,
+        "delay_requests": 45,
+        "detected": true,
+        "burst_requests": 276
+      },
+      "hits": {
+        "lru": [
+          275,
+          276
+        ],
+        "rule": [
+          271,
+          276
+        ],
+        "rule10": [
+          273,
+          276
+        ],
+        "model": [
+          273,
+          276
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 1
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 19,
+        "detected": true,
+        "burst_requests": 313
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 83,
+        "detected": true,
+        "burst_requests": 313
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 52,
+        "detected": true,
+        "burst_requests": 313
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 38,
+        "detected": true,
+        "burst_requests": 313
+      },
+      "hits": {
+        "lru": [
+          312,
+          313
+        ],
+        "rule": [
+          306,
+          313
+        ],
+        "rule10": [
+          310,
+          313
+        ],
+        "model": [
+          311,
+          313
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 2
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 17,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 88,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 45,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 52,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "hits": {
+        "lru": [
+          315,
+          316
+        ],
+        "rule": [
+          309,
+          316
+        ],
+        "rule10": [
+          313,
+          316
+        ],
+        "model": [
+          312,
+          316
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 3
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 1,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 62,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 21,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "model": {
+        "position": 2,
+        "delay_requests": 21,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "hits": {
+        "lru": [
+          270,
+          271
+        ],
+        "rule": [
+          265,
+          271
+        ],
+        "rule10": [
+          268,
+          271
+        ],
+        "model": [
+          268,
+          271
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 4
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 15,
+        "detected": true,
+        "burst_requests": 332
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 45,
+        "detected": true,
+        "burst_requests": 332
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 32,
+        "detected": true,
+        "burst_requests": 332
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 22,
+        "detected": true,
+        "burst_requests": 332
+      },
+      "hits": {
+        "lru": [
+          331,
+          332
+        ],
+        "rule": [
+          326,
+          332
+        ],
+        "rule10": [
+          329,
+          332
+        ],
+        "model": [
+          330,
+          332
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 5
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 18,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 41,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 22,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 25,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "hits": {
+        "lru": [
+          315,
+          316
+        ],
+        "rule": [
+          309,
+          316
+        ],
+        "rule10": [
+          313,
+          316
+        ],
+        "model": [
+          312,
+          316
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 6
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 7,
+        "detected": true,
+        "burst_requests": 252
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 60,
+        "detected": true,
+        "burst_requests": 252
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 31,
+        "detected": true,
+        "burst_requests": 252
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 28,
+        "detected": true,
+        "burst_requests": 252
+      },
+      "hits": {
+        "lru": [
+          251,
+          252
+        ],
+        "rule": [
+          245,
+          252
+        ],
+        "rule10": [
+          249,
+          252
+        ],
+        "model": [
+          250,
+          252
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 7
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 2,
+        "detected": true,
+        "burst_requests": 300
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 68,
+        "detected": true,
+        "burst_requests": 300
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 42,
+        "detected": true,
+        "burst_requests": 300
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 49,
+        "detected": true,
+        "burst_requests": 300
+      },
+      "hits": {
+        "lru": [
+          299,
+          300
+        ],
+        "rule": [
+          294,
+          300
+        ],
+        "rule10": [
+          297,
+          300
+        ],
+        "model": [
+          296,
+          300
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 8
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 4,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 74,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 11,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 9,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "hits": {
+        "lru": [
+          292,
+          293
+        ],
+        "rule": [
+          286,
+          293
+        ],
+        "rule10": [
+          290,
+          293
+        ],
+        "model": [
+          291,
+          293
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 9
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 26,
+        "detected": true,
+        "burst_requests": 307
+      },
+      "rule": {
+        "position": 2,
+        "delay_requests": 44,
+        "detected": true,
+        "burst_requests": 307
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 44,
+        "detected": true,
+        "burst_requests": 307
+      },
+      "model": {
+        "position": 0,
+        "delay_requests": 26,
+        "detected": true,
+        "burst_requests": 307
+      },
+      "hits": {
+        "lru": [
+          306,
+          307
+        ],
+        "rule": [
+          307,
+          307
+        ],
+        "rule10": [
+          307,
+          307
+        ],
+        "model": [
+          307,
+          307
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 10
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 22,
+        "detected": true,
+        "burst_requests": 304
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 62,
+        "detected": true,
+        "burst_requests": 304
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 38,
+        "detected": true,
+        "burst_requests": 304
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 40,
+        "detected": true,
+        "burst_requests": 304
+      },
+      "hits": {
+        "lru": [
+          303,
+          304
+        ],
+        "rule": [
+          297,
+          304
+        ],
+        "rule10": [
+          301,
+          304
+        ],
+        "model": [
+          300,
+          304
+        ]
+      },
+      "seed": 1103,
+      "burst_id": 11
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 20,
+        "detected": true,
+        "burst_requests": 287
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 76,
+        "detected": true,
+        "burst_requests": 287
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 24,
+        "detected": true,
+        "burst_requests": 287
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 22,
+        "detected": true,
+        "burst_requests": 287
+      },
+      "hits": {
+        "lru": [
+          286,
+          287
+        ],
+        "rule": [
+          280,
+          287
+        ],
+        "rule10": [
+          284,
+          287
+        ],
+        "model": [
+          285,
+          287
+        ]
+      },
+      "seed": 1104,
+      "burst_id": 2
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 17,
+        "detected": true,
+        "burst_requests": 294
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 90,
+        "detected": true,
+        "burst_requests": 294
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 35,
+        "detected": true,
+        "burst_requests": 294
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 43,
+        "detected": true,
+        "burst_requests": 294
+      },
+      "hits": {
+        "lru": [
+          293,
+          294
+        ],
+        "rule": [
+          287,
+          294
+        ],
+        "rule10": [
+          291,
+          294
+        ],
+        "model": [
+          290,
+          294
+        ]
+      },
+      "seed": 1104,
+      "burst_id": 3
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 8,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 49,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 39,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "model": {
+        "position": 2,
+        "delay_requests": 39,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "hits": {
+        "lru": [
+          270,
+          271
+        ],
+        "rule": [
+          265,
+          271
+        ],
+        "rule10": [
+          268,
+          271
+        ],
+        "model": [
+          268,
+          271
+        ]
+      },
+      "seed": 1104,
+      "burst_id": 4
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 36,
+        "detected": true,
+        "burst_requests": 286
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 113,
+        "detected": true,
+        "burst_requests": 286
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 50,
+        "detected": true,
+        "burst_requests": 286
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 49,
+        "detected": true,
+        "burst_requests": 286
+      },
+      "hits": {
+        "lru": [
+          285,
+          286
+        ],
+        "rule": [
+          279,
+          286
+        ],
+        "rule10": [
+          283,
+          286
+        ],
+        "model": [
+          284,
+          286
+        ]
+      },
+      "seed": 1104,
+      "burst_id": 5
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 7,
+        "detected": true,
+        "burst_requests": 319
+      },
+      "rule": {
+        "position": 3,
+        "delay_requests": 34,
+        "detected": true,
+        "burst_requests": 319
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 33,
+        "detected": true,
+        "burst_requests": 319
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 24,
+        "detected": true,
+        "burst_requests": 319
+      },
+      "hits": {
+        "lru": [
+          318,
+          319
+        ],
+        "rule": [
+          315,
+          319
+        ],
+        "rule10": [
+          316,
+          319
+        ],
+        "model": [
+          317,
+          319
+        ]
+      },
+      "seed": 1104,
+      "burst_id": 6
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 15,
+        "detected": true,
+        "burst_requests": 292
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 100,
+        "detected": true,
+        "burst_requests": 292
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 70,
+        "detected": true,
+        "burst_requests": 292
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 71,
+        "detected": true,
+        "burst_requests": 292
+      },
+      "hits": {
+        "lru": [
+          291,
+          292
+        ],
+        "rule": [
+          285,
+          292
+        ],
+        "rule10": [
+          289,
+          292
+        ],
+        "model": [
+          288,
+          292
+        ]
+      },
+      "seed": 1104,
+      "burst_id": 7
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 4,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 97,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 46,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 54,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "hits": {
+        "lru": [
+          282,
+          283
+        ],
+        "rule": [
+          276,
+          283
+        ],
+        "rule10": [
+          280,
+          283
+        ],
+        "model": [
+          279,
+          283
+        ]
+      },
+      "seed": 1104,
+      "burst_id": 8
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 15,
+        "detected": true,
+        "burst_requests": 277
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 63,
+        "detected": true,
+        "burst_requests": 277
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 28,
+        "detected": true,
+        "burst_requests": 277
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 34,
+        "detected": true,
+        "burst_requests": 277
+      },
+      "hits": {
+        "lru": [
+          276,
+          277
+        ],
+        "rule": [
+          270,
+          277
+        ],
+        "rule10": [
+          274,
+          277
+        ],
+        "model": [
+          273,
+          277
+        ]
+      },
+      "seed": 1104,
+      "burst_id": 9
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 2,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "rule": {
+        "position": 4,
+        "delay_requests": 39,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 9,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 6,
+        "detected": true,
+        "burst_requests": 302
+      },
+      "hits": {
+        "lru": [
+          301,
+          302
+        ],
+        "rule": [
+          297,
+          302
+        ],
+        "rule10": [
+          299,
+          302
+        ],
+        "model": [
+          300,
+          302
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 1
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 28,
+        "detected": true,
+        "burst_requests": 281
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 76,
+        "detected": true,
+        "burst_requests": 281
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 53,
+        "detected": true,
+        "burst_requests": 281
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 34,
+        "detected": true,
+        "burst_requests": 281
+      },
+      "hits": {
+        "lru": [
+          280,
+          281
+        ],
+        "rule": [
+          275,
+          281
+        ],
+        "rule10": [
+          278,
+          281
+        ],
+        "model": [
+          279,
+          281
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 2
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 10,
+        "detected": true,
+        "burst_requests": 292
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 87,
+        "detected": true,
+        "burst_requests": 292
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 22,
+        "detected": true,
+        "burst_requests": 292
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 15,
+        "detected": true,
+        "burst_requests": 292
+      },
+      "hits": {
+        "lru": [
+          291,
+          292
+        ],
+        "rule": [
+          285,
+          292
+        ],
+        "rule10": [
+          289,
+          292
+        ],
+        "model": [
+          290,
+          292
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 3
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 29,
+        "detected": true,
+        "burst_requests": 301
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 68,
+        "detected": true,
+        "burst_requests": 301
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 34,
+        "detected": true,
+        "burst_requests": 301
+      },
+      "model": {
+        "position": 4,
+        "delay_requests": 54,
+        "detected": true,
+        "burst_requests": 301
+      },
+      "hits": {
+        "lru": [
+          300,
+          301
+        ],
+        "rule": [
+          294,
+          301
+        ],
+        "rule10": [
+          298,
+          301
+        ],
+        "model": [
+          296,
+          301
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 4
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 1,
+        "detected": true,
+        "burst_requests": 273
+      },
+      "rule": {
+        "position": 3,
+        "delay_requests": 31,
+        "detected": true,
+        "burst_requests": 273
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 26,
+        "detected": true,
+        "burst_requests": 273
+      },
+      "model": {
+        "position": 2,
+        "delay_requests": 26,
+        "detected": true,
+        "burst_requests": 273
+      },
+      "hits": {
+        "lru": [
+          272,
+          273
+        ],
+        "rule": [
+          269,
+          273
+        ],
+        "rule10": [
+          270,
+          273
+        ],
+        "model": [
+          270,
+          273
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 5
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 5,
+        "detected": true,
+        "burst_requests": 338
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 97,
+        "detected": true,
+        "burst_requests": 338
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 17,
+        "detected": true,
+        "burst_requests": 338
+      },
+      "model": {
+        "position": 4,
+        "delay_requests": 52,
+        "detected": true,
+        "burst_requests": 338
+      },
+      "hits": {
+        "lru": [
+          337,
+          338
+        ],
+        "rule": [
+          331,
+          338
+        ],
+        "rule10": [
+          335,
+          338
+        ],
+        "model": [
+          333,
+          338
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 6
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 1,
+        "detected": true,
+        "burst_requests": 303
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 101,
+        "detected": true,
+        "burst_requests": 303
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 22,
+        "detected": true,
+        "burst_requests": 303
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 25,
+        "detected": true,
+        "burst_requests": 303
+      },
+      "hits": {
+        "lru": [
+          302,
+          303
+        ],
+        "rule": [
+          296,
+          303
+        ],
+        "rule10": [
+          300,
+          303
+        ],
+        "model": [
+          299,
+          303
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 7
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 3,
+        "detected": true,
+        "burst_requests": 301
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 34,
+        "detected": true,
+        "burst_requests": 301
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 12,
+        "detected": true,
+        "burst_requests": 301
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 6,
+        "detected": true,
+        "burst_requests": 301
+      },
+      "hits": {
+        "lru": [
+          300,
+          301
+        ],
+        "rule": [
+          294,
+          301
+        ],
+        "rule10": [
+          298,
+          301
+        ],
+        "model": [
+          299,
+          301
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 8
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 13,
+        "detected": true,
+        "burst_requests": 310
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 82,
+        "detected": true,
+        "burst_requests": 310
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 64,
+        "detected": true,
+        "burst_requests": 310
+      },
+      "model": {
+        "position": 4,
+        "delay_requests": 71,
+        "detected": true,
+        "burst_requests": 310
+      },
+      "hits": {
+        "lru": [
+          309,
+          310
+        ],
+        "rule": [
+          303,
+          310
+        ],
+        "rule10": [
+          307,
+          310
+        ],
+        "model": [
+          305,
+          310
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 9
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 7,
+        "detected": true,
+        "burst_requests": 284
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 111,
+        "detected": true,
+        "burst_requests": 284
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 29,
+        "detected": true,
+        "burst_requests": 284
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 13,
+        "detected": true,
+        "burst_requests": 284
+      },
+      "hits": {
+        "lru": [
+          283,
+          284
+        ],
+        "rule": [
+          277,
+          284
+        ],
+        "rule10": [
+          281,
+          284
+        ],
+        "model": [
+          282,
+          284
+        ]
+      },
+      "seed": 1105,
+      "burst_id": 10
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 26,
+        "detected": true,
+        "burst_requests": 263
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 77,
+        "detected": true,
+        "burst_requests": 263
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 46,
+        "detected": true,
+        "burst_requests": 263
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 35,
+        "detected": true,
+        "burst_requests": 263
+      },
+      "hits": {
+        "lru": [
+          262,
+          263
+        ],
+        "rule": [
+          256,
+          263
+        ],
+        "rule10": [
+          260,
+          263
+        ],
+        "model": [
+          261,
+          263
+        ]
+      },
+      "seed": 1106,
+      "burst_id": 4
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 8,
+        "detected": true,
+        "burst_requests": 324
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 28,
+        "detected": true,
+        "burst_requests": 324
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 15,
+        "detected": true,
+        "burst_requests": 324
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 14,
+        "detected": true,
+        "burst_requests": 324
+      },
+      "hits": {
+        "lru": [
+          323,
+          324
+        ],
+        "rule": [
+          317,
+          324
+        ],
+        "rule10": [
+          321,
+          324
+        ],
+        "model": [
+          322,
+          324
+        ]
+      },
+      "seed": 1106,
+      "burst_id": 5
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 8,
+        "detected": true,
+        "burst_requests": 277
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 125,
+        "detected": true,
+        "burst_requests": 277
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 36,
+        "detected": true,
+        "burst_requests": 277
+      },
+      "model": {
+        "position": 5,
+        "delay_requests": 105,
+        "detected": true,
+        "burst_requests": 277
+      },
+      "hits": {
+        "lru": [
+          276,
+          277
+        ],
+        "rule": [
+          270,
+          277
+        ],
+        "rule10": [
+          274,
+          277
+        ],
+        "model": [
+          271,
+          277
+        ]
+      },
+      "seed": 1106,
+      "burst_id": 6
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 12,
+        "detected": true,
+        "burst_requests": 309
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 99,
+        "detected": true,
+        "burst_requests": 309
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 58,
+        "detected": true,
+        "burst_requests": 309
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 60,
+        "detected": true,
+        "burst_requests": 309
+      },
+      "hits": {
+        "lru": [
+          308,
+          309
+        ],
+        "rule": [
+          302,
+          309
+        ],
+        "rule10": [
+          306,
+          309
+        ],
+        "model": [
+          305,
+          309
+        ]
+      },
+      "seed": 1106,
+      "burst_id": 7
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 12,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "rule": {
+        "position": 3,
+        "delay_requests": 32,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 28,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 18,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "hits": {
+        "lru": [
+          282,
+          283
+        ],
+        "rule": [
+          283,
+          283
+        ],
+        "rule10": [
+          283,
+          283
+        ],
+        "model": [
+          283,
+          283
+        ]
+      },
+      "seed": 1106,
+      "burst_id": 8
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 5,
+        "detected": true,
+        "burst_requests": 304
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 76,
+        "detected": true,
+        "burst_requests": 304
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 47,
+        "detected": true,
+        "burst_requests": 304
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 58,
+        "detected": true,
+        "burst_requests": 304
+      },
+      "hits": {
+        "lru": [
+          303,
+          304
+        ],
+        "rule": [
+          297,
+          304
+        ],
+        "rule10": [
+          301,
+          304
+        ],
+        "model": [
+          300,
+          304
+        ]
+      },
+      "seed": 1106,
+      "burst_id": 9
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 9,
+        "detected": true,
+        "burst_requests": 272
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 91,
+        "detected": true,
+        "burst_requests": 272
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 46,
+        "detected": true,
+        "burst_requests": 272
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 56,
+        "detected": true,
+        "burst_requests": 272
+      },
+      "hits": {
+        "lru": [
+          271,
+          272
+        ],
+        "rule": [
+          266,
+          272
+        ],
+        "rule10": [
+          269,
+          272
+        ],
+        "model": [
+          268,
+          272
+        ]
+      },
+      "seed": 1106,
+      "burst_id": 10
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 0,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 53,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 11,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 8,
+        "detected": true,
+        "burst_requests": 316
+      },
+      "hits": {
+        "lru": [
+          315,
+          316
+        ],
+        "rule": [
+          309,
+          316
+        ],
+        "rule10": [
+          313,
+          316
+        ],
+        "model": [
+          314,
+          316
+        ]
+      },
+      "seed": 1106,
+      "burst_id": 11
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 6,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 55,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 27,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 21,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "hits": {
+        "lru": [
+          305,
+          306
+        ],
+        "rule": [
+          299,
+          306
+        ],
+        "rule10": [
+          303,
+          306
+        ],
+        "model": [
+          304,
+          306
+        ]
+      },
+      "seed": 1106,
+      "burst_id": 12
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 4,
+        "detected": true,
+        "burst_requests": 284
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 55,
+        "detected": true,
+        "burst_requests": 284
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 21,
+        "detected": true,
+        "burst_requests": 284
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 11,
+        "detected": true,
+        "burst_requests": 284
+      },
+      "hits": {
+        "lru": [
+          283,
+          284
+        ],
+        "rule": [
+          277,
+          284
+        ],
+        "rule10": [
+          281,
+          284
+        ],
+        "model": [
+          282,
+          284
+        ]
+      },
+      "seed": 1107,
+      "burst_id": 0
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 7,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 42,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 30,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 31,
+        "detected": true,
+        "burst_requests": 293
+      },
+      "hits": {
+        "lru": [
+          292,
+          293
+        ],
+        "rule": [
+          286,
+          293
+        ],
+        "rule10": [
+          290,
+          293
+        ],
+        "model": [
+          289,
+          293
+        ]
+      },
+      "seed": 1107,
+      "burst_id": 1
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 4,
+        "detected": true,
+        "burst_requests": 339
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 52,
+        "detected": true,
+        "burst_requests": 339
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 28,
+        "detected": true,
+        "burst_requests": 339
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 29,
+        "detected": true,
+        "burst_requests": 339
+      },
+      "hits": {
+        "lru": [
+          338,
+          339
+        ],
+        "rule": [
+          333,
+          339
+        ],
+        "rule10": [
+          336,
+          339
+        ],
+        "model": [
+          335,
+          339
+        ]
+      },
+      "seed": 1107,
+      "burst_id": 2
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 0,
+        "detected": true,
+        "burst_requests": 318
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 44,
+        "detected": true,
+        "burst_requests": 318
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 6,
+        "detected": true,
+        "burst_requests": 318
+      },
+      "model": {
+        "position": 4,
+        "delay_requests": 27,
+        "detected": true,
+        "burst_requests": 318
+      },
+      "hits": {
+        "lru": [
+          317,
+          318
+        ],
+        "rule": [
+          311,
+          318
+        ],
+        "rule10": [
+          315,
+          318
+        ],
+        "model": [
+          313,
+          318
+        ]
+      },
+      "seed": 1107,
+      "burst_id": 3
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 6,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 70,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 28,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 44,
+        "detected": true,
+        "burst_requests": 271
+      },
+      "hits": {
+        "lru": [
+          270,
+          271
+        ],
+        "rule": [
+          265,
+          271
+        ],
+        "rule10": [
+          268,
+          271
+        ],
+        "model": [
+          267,
+          271
+        ]
+      },
+      "seed": 1107,
+      "burst_id": 4
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 2,
+        "detected": true,
+        "burst_requests": 269
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 94,
+        "detected": true,
+        "burst_requests": 269
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 22,
+        "detected": true,
+        "burst_requests": 269
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 10,
+        "detected": true,
+        "burst_requests": 269
+      },
+      "hits": {
+        "lru": [
+          268,
+          269
+        ],
+        "rule": [
+          262,
+          269
+        ],
+        "rule10": [
+          266,
+          269
+        ],
+        "model": [
+          267,
+          269
+        ]
+      },
+      "seed": 1107,
+      "burst_id": 5
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 11,
+        "detected": true,
+        "burst_requests": 286
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 63,
+        "detected": true,
+        "burst_requests": 286
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 21,
+        "detected": true,
+        "burst_requests": 286
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 17,
+        "detected": true,
+        "burst_requests": 286
+      },
+      "hits": {
+        "lru": [
+          285,
+          286
+        ],
+        "rule": [
+          279,
+          286
+        ],
+        "rule10": [
+          283,
+          286
+        ],
+        "model": [
+          284,
+          286
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 2
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 6,
+        "detected": true,
+        "burst_requests": 335
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 38,
+        "detected": true,
+        "burst_requests": 335
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 10,
+        "detected": true,
+        "burst_requests": 335
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 8,
+        "detected": true,
+        "burst_requests": 335
+      },
+      "hits": {
+        "lru": [
+          334,
+          335
+        ],
+        "rule": [
+          328,
+          335
+        ],
+        "rule10": [
+          332,
+          335
+        ],
+        "model": [
+          333,
+          335
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 3
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 7,
+        "detected": true,
+        "burst_requests": 309
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 61,
+        "detected": true,
+        "burst_requests": 309
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 14,
+        "detected": true,
+        "burst_requests": 309
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 11,
+        "detected": true,
+        "burst_requests": 309
+      },
+      "hits": {
+        "lru": [
+          308,
+          309
+        ],
+        "rule": [
+          303,
+          309
+        ],
+        "rule10": [
+          306,
+          309
+        ],
+        "model": [
+          307,
+          309
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 4
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 9,
+        "detected": true,
+        "burst_requests": 308
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 72,
+        "detected": true,
+        "burst_requests": 308
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 39,
+        "detected": true,
+        "burst_requests": 308
+      },
+      "model": {
+        "position": 2,
+        "delay_requests": 39,
+        "detected": true,
+        "burst_requests": 308
+      },
+      "hits": {
+        "lru": [
+          307,
+          308
+        ],
+        "rule": [
+          301,
+          308
+        ],
+        "rule10": [
+          305,
+          308
+        ],
+        "model": [
+          305,
+          308
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 5
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 8,
+        "detected": true,
+        "burst_requests": 285
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 99,
+        "detected": true,
+        "burst_requests": 285
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 18,
+        "detected": true,
+        "burst_requests": 285
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 14,
+        "detected": true,
+        "burst_requests": 285
+      },
+      "hits": {
+        "lru": [
+          284,
+          285
+        ],
+        "rule": [
+          278,
+          285
+        ],
+        "rule10": [
+          282,
+          285
+        ],
+        "model": [
+          283,
+          285
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 6
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 28,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 93,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 55,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "model": {
+        "position": 3,
+        "delay_requests": 69,
+        "detected": true,
+        "burst_requests": 306
+      },
+      "hits": {
+        "lru": [
+          305,
+          306
+        ],
+        "rule": [
+          299,
+          306
+        ],
+        "rule10": [
+          303,
+          306
+        ],
+        "model": [
+          302,
+          306
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 7
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 13,
+        "detected": true,
+        "burst_requests": 268
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 92,
+        "detected": true,
+        "burst_requests": 268
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 29,
+        "detected": true,
+        "burst_requests": 268
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 20,
+        "detected": true,
+        "burst_requests": 268
+      },
+      "hits": {
+        "lru": [
+          267,
+          268
+        ],
+        "rule": [
+          261,
+          268
+        ],
+        "rule10": [
+          265,
+          268
+        ],
+        "model": [
+          266,
+          268
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 8
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 2,
+        "detected": true,
+        "burst_requests": 313
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 70,
+        "detected": true,
+        "burst_requests": 313
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 17,
+        "detected": true,
+        "burst_requests": 313
+      },
+      "model": {
+        "position": 4,
+        "delay_requests": 39,
+        "detected": true,
+        "burst_requests": 313
+      },
+      "hits": {
+        "lru": [
+          312,
+          313
+        ],
+        "rule": [
+          306,
+          313
+        ],
+        "rule10": [
+          310,
+          313
+        ],
+        "model": [
+          308,
+          313
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 9
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 3,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "rule": {
+        "position": 6,
+        "delay_requests": 45,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 14,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "model": {
+        "position": 1,
+        "delay_requests": 12,
+        "detected": true,
+        "burst_requests": 283
+      },
+      "hits": {
+        "lru": [
+          282,
+          283
+        ],
+        "rule": [
+          276,
+          283
+        ],
+        "rule10": [
+          280,
+          283
+        ],
+        "model": [
+          281,
+          283
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 10
+    },
+    {
+      "lru": {
+        "position": 0,
+        "delay_requests": 15,
+        "detected": true,
+        "burst_requests": 264
+      },
+      "rule": {
+        "position": 5,
+        "delay_requests": 114,
+        "detected": true,
+        "burst_requests": 264
+      },
+      "rule10": {
+        "position": 2,
+        "delay_requests": 26,
+        "detected": true,
+        "burst_requests": 264
+      },
+      "model": {
+        "position": 2,
+        "delay_requests": 26,
+        "detected": true,
+        "burst_requests": 264
+      },
+      "hits": {
+        "lru": [
+          263,
+          264
+        ],
+        "rule": [
+          258,
+          264
+        ],
+        "rule10": [
+          261,
+          264
+        ],
+        "model": [
+          261,
+          264
+        ]
+      },
+      "seed": 1108,
+      "burst_id": 11
+    }
+  ]
+}

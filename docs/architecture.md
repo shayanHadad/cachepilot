@@ -2039,6 +2039,18 @@ miss.
 > entry for what was checked). The conclusion about the rule is unchanged:
 > parity.
 
+> **Update:** the burst workload was compared again offline with a warm-up of
+> 20,000 requests (Experiment 11 in `experiment-log.md`) and a scratch study
+> measured how soon a burst key is admitted (see "Detection Delay of Bursts
+> (Scratch Study)"). The model's lead over the rule was +0.24 points of hit
+> rate with bursts (ahead on 7 of 8 seeds) against +0.11 without (6 of 8); the
+> bar of 0.5 points was missed, so the model has no burst-specific advantage
+> over the rule. The model cannot admit a burst key before the key's first
+> burst request, because all its features look backwards; it admits at about
+> the third (a median of 0.28 s after the burst starts), as fast as the
+> 10-second rule and earlier than the 1-minute rule. The scope decision
+> stands: burst work stays on the separate branch.
+
 ### Trade-offs / Limitations
 
 - The burst code, the burst metrics work and the viral-traffic questions
@@ -3376,3 +3388,83 @@ simple policy, in points):
   used, if more features that carry information beyond the key's own history
   become available, or if the viral-traffic work on the separate branch
   produces a workload whose room can be measured the same way.
+
+---
+
+## Detection Delay of Bursts (Scratch Study)
+
+### Problem
+
+The first idea of the project was that the model would anticipate a post going
+viral. How early does the model admit a burst key, and is it earlier than the
+simple rules?
+
+### Decision
+
+Measure the detection delay on the project's burst workload with the script
+`burst_detection.py` (scratch, not committed, with 7 tests in
+`test_burst_detection.py`): seeds 1101 to 1108, burst rate 1/60 per second,
+burst share 0.10 (about 10 requests per second to the burst key), duration 30
+s, minimum idle 10 s, 60,000 requests at 100 per second, capacity 250. A burst
+qualifies if it starts at request 6,000 or later (a minute of history) and
+lasts its full 30 s inside the sequence: 77 bursts.
+
+- Position: the number of burst requests before the first one whose decision
+  is "admit" (the decision the policy would take if that request missed; the
+  model and the rules are scored on the features of every request). Delay: the
+  request index of that burst request minus the start of the burst, in seconds
+  at 100 per second. A burst that is never admitted would count all its
+  requests (none happened).
+- Compared: LRU (admits everything), the 1-minute rule (k = 6), the 10-second
+  rule (k = 2) and the model without the gate. The hit rate of the burst
+  requests is reported beside it.
+- Bar fixed before the run: the median over the bursts of the paired
+  difference in position, model minus the 1-minute rule, at most -3 means
+  earlier, at least +3 later, otherwise about the same. Expectation written
+  before: the same or later, because both read `frequency_1min`.
+
+### Why
+
+No policy can admit a key before its first burst request, because every
+feature looks backwards (counts and gaps of earlier requests of the same key);
+the label is reuse before `capacity` other keys, not virality. So the model
+does not predict a burst; the question is how fast it reacts.
+
+| policy | median position | mean | p90 | median delay | burst-request hit rate |
+| ------ | --------------- | ---- | --- | ------------ | ---------------------- |
+| lru    | 0               | 0.0  | 0   | 0.08 s       | 99.66%                 |
+| rule (k = 6) | 6         | 5.5  | 6   | 0.70 s       | 97.79%                 |
+| rule10 (k = 2) | 2       | 2.0  | 2   | 0.29 s       | 99.01%                 |
+| model  | 2               | 2.1  | 4   | 0.28 s       | 98.95%                 |
+
+- Verdict by the bar: **model earlier.** The median paired difference to the
+  1-minute rule was -3.0 (mean -3.43); the model was earlier on all 77 bursts.
+  The expectation (same or later) was wrong. A hypothesis, not tested: the
+  model also uses the 5-minute count and the gap between requests, not only
+  `frequency_1min`.
+- The model is not earlier than the 10-second rule (median 2 for both; mean
+  2.1 against 2.0), so the advantage over the 1-minute rule is the advantage
+  of a short window, not of learning. The 10-second rule exists only offline;
+  the Go tracker has no 10-second window.
+- The effect is small: about 3.4 fewer misses per burst than the 1-minute
+  rule, with about 9.6 qualifying bursts per sequence of 60,000 requests, is
+  about 33 requests, about 0.05 points of hit rate (derived), a part of the
+  0.24 points of Experiment 11. No burst was never admitted, and the burst
+  requests hit the cache 98% to 99.7% of the time under all four policies.
+- Raw output: `docs/raw-results/scratch-burst-detection-result.txt` and
+  `.json`.
+
+### Trade-offs / Limitations
+
+- Hit-rate simulation of one burst configuration (burst share 0.10, 30 s), 77
+  bursts from 8 seeds, one capacity.
+- The model was scored without the gate. The service rejects keys with
+  `frequency_1min` below 5 before the model sees them, so the model's position
+  there is at least about 5 (an inference from the code, not measured); the
+  advantage over the 1-minute rule would shrink to about one request.
+- The burst key is picked among keys idle for at least 10 s, mostly unpopular
+  ones; a burst on a popular key, a slower ramp-up or a burst that overlaps
+  another was not examined.
+- Revisit if the viral-traffic work on the separate branch produces a workload
+  with a ramp-up before the peak, where a forward-looking feature could
+  matter.

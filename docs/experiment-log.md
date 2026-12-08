@@ -1302,4 +1302,94 @@ for one configuration, a sequential client, a simulated constant wait, and it
 does not separate the ML policy from the rule; the clock was not synchronised
 at the check after the campaign and its state during the runs is unknown.
 
+---
+
+## Experiment 11 — Offline comparison with a warm-up of 20,000 requests (stationary and burst workloads)
+
+**Date:** 2026-12-08
+**Commit hash:** 7a2de9fff3086c7647d5459c957c1bd5251bffe8 — printed as
+`code_version` by the tool, without a `+dirty` suffix (the working tree was
+clean).
+
+**Parameters:**
+
+- Command: `python evaluation/offline_compare.py --warmup 20000 --out
+  data/eval_runs/offline_w20000.json`, with the ML service virtual
+  environment. About 2.5 minutes (the last seed finished at 146 s).
+- Same as Experiment 3 except the warm-up: seeds 1001 to 1008, 60,000 requests
+  per sequence, 100 requests per second, Zipf 0.9, 5,000 posts
+  (`post_ids_sha256`
+  `08fd32d78b4d6ad273206a3772952be28428b7a5b1e0e570a7370cc828fc8203`),
+  capacity 250, model `lightgbm-40b5939e` (threshold 0.25), each seed once
+  stationary and once with bursts (burst rate 1/60 per second, burst share
+  0.10, duration 30 s, minimum idle 10 s; 12, 11, 9, 13, 6, 15, 6 and 6
+  bursts), the 1-minute rule k = 6 and the 10-second rule k = 2 tuned on seed
+  142. Hit rates are counted after the first 20,000 requests (the warm-up of
+  the latency experiments) and, beside it, over all requests. The model alone
+  is simulated, without the gate.
+- Purpose: in Experiment 3 (warm-up 2,500) the model was ahead of the rule by
+  1.33 points without bursts and 1.45 points with bursts, mostly in the slow
+  warm-up of the rule. This run asks whether the model has an advantage over
+  the rule with bursts in the steady state.
+
+**Expectation and decision bar (written before the run):**
+
+- Expectation: a lead of about 0.1 to 0.4 points in both conditions, like the
+  stationary lead measured on the real service and in the stronger-baselines
+  study (0.2 points).
+- Bar: with bursts, after the warm-up of 20,000 requests, the model minus the
+  1-minute rule at least 0.5 points on at least 6 of the 8 seeds. If it is
+  missed, no burst-specific advantage is recorded and no latency campaign with
+  bursts is run.
+
+**Raw result:**
+
+Hit rate after the warm-up of 20,000 requests, mean over 8 seeds, and the
+model minus each policy (points; seeds on which the model was ahead):
+
+| policy | stationary | model minus it | burst | model minus it |
+| ------ | ---------- | -------------- | ----- | -------------- |
+| lru    | 43.07%     | +12.63, 8/8    | 45.74% | +11.83, 8/8   |
+| lfu    | 52.50%     | +3.20, 8/8     | 53.64% | +3.93, 8/8    |
+| rule   | 55.59%     | +0.11, 6/8     | 57.33% | +0.24, 7/8    |
+| rule10 | 55.10%     | +0.60, 8/8     | 57.16% | +0.41, 8/8    |
+| model  | 55.70%     |                | 57.57% |               |
+
+Over all requests (no warm-up excluded): stationary lru 42.96%, lfu 51.95%,
+rule 52.46%, rule10 53.45%, model 54.23% (the model minus the rule +1.76, 8/8,
+minus rule10 +0.77); with bursts lru 45.60%, lfu 53.41%, rule 54.24%, rule10
+55.45%, model 56.11% (minus the rule +1.88, 8/8, minus rule10 +0.66). The
+reproduction check on seed 142 (last 12,000 requests, which the model never
+saw): lru 46.22%, lfu 53.62%, rule 58.24%, rule10 57.18%, model 57.99%.
+
+- Against the bar: **missed.** With bursts the model's lead over the rule was
+  +0.24 points on average (sd 0.20); per seed (from the rounded hit rates)
+  +0.17, +0.32, -0.15, +0.31, +0.17, +0.42, +0.16 and +0.50, so at least 0.5
+  points on 1 of 8 seeds (borderline) against the 6 required.
+- Against the expectation: +0.24 and +0.11 points, inside the expected 0.1 to
+  0.4.
+- Bursts against no bursts: the lead over the rule is 0.13 points larger with
+  bursts (0.24 against 0.11; derived, not tested). The lead over rule10 is
+  smaller with bursts (+0.41 against +0.60). In the steady state the 10-second
+  rule is below the 1-minute rule (-0.17 with bursts, -0.49 without), while
+  over all requests it is above it (+1.21 and +0.99): it warms up faster.
+- Derived: 0.24 points of hit rate is about 0.01 ms of server-side latency at
+  a read of about 4.5 ms (the 3 ms wait of Experiments 9 and 10) and about
+  0.003 ms at the local read of about 1.07 ms, both below the parity limit of
+  0.02 ms, so a latency campaign with bursts would not separate the two.
+- Related raw files: `docs/raw-results/exp-11-offline-w20000.txt` and
+  `exp-11-offline-w20000.json`.
+
+**Deviations from the plan:** none. Not run: other burst shares, durations or
+rates, other capacities or skews, the gate (the model alone is simulated), a
+latency campaign with bursts (not justified by the derived 0.01 ms), and a
+per-seed noise estimate of the lead.
+
+**One-line conclusion:** with bursts and after a warm-up of 20,000 requests
+the model's hit rate (57.57%) was 0.24 points above the 1-minute rule (57.33%,
+ahead on 7 of 8 seeds) and 0.11 points above it without bursts (55.70% against
+55.59%), so the bar of 0.5 points was missed and the model has no
+burst-specific advantage over the rule; the result is a hit-rate simulation of
+one burst configuration.
+
 <!-- Add real experiments here going forward -->

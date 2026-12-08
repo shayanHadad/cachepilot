@@ -1,0 +1,23 @@
+code_version 7a2de9fff3086c7647d5459c957c1bd5251bffe8  (scratch script, not committed)
+model lightgbm-40b5939e threshold 0.25
+seeds [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108] requests 60000 rps 100.0 capacity 250 min start 6000
+rule k=6, rule10 k=2, tuned on seed 142
+  seed 1101: 12 bursts, 11 qualifying
+  seed 1102: 12 bursts, 11 qualifying
+  seed 1103: 12 bursts, 12 qualifying
+  seed 1104: 13 bursts, 8 qualifying
+  seed 1105: 11 bursts, 10 qualifying
+  seed 1106: 14 bursts, 9 qualifying
+  seed 1107: 6 bursts, 6 qualifying
+  seed 1108: 12 bursts, 10 qualifying
+
+qualifying bursts: 77
+  policy   median pos   mean   p90  median delay s  never  burst hit %
+  lru             0.0    0.0   0.0            0.08      0        99.66
+  rule            6.0    5.5   6.0            0.70      0        97.79
+  rule10          2.0    2.0   2.0            0.29      0        99.01
+  model           2.0    2.1   4.0            0.28      0        98.95
+  model minus rule, positions per burst: median -3.0, mean -3.43; model earlier on 77, same on 0, later on 0 bursts
+  VERDICT: model earlier (bar: median <= -3 earlier, >= +3 later)
+
+wrote data/scratch_trace/burst_detection_result.json
