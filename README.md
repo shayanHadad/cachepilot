@@ -109,6 +109,47 @@ Configuration environment variables include `CACHEPILOT_SERVER_PORT`,
 `CACHEPILOT_CACHE_ML_GATE_MIN_FREQUENCY`, `CACHEPILOT_CACHE_ML_ASYNC_QUEUE`,
 `CACHEPILOT_MLSERVICE_GRPC_ADDR`, `CACHEPILOT_MLSERVICE_TIMEOUT_MS` and `CACHEPILOT_LOGGING_PATH`.
 
+### Training the model
+
+The trained model is not committed (`ml-service/model/artifacts/` is git-ignored), so
+policy `ml` needs one training pass first.
+
+1. **Record a raw request log.** Run the Go service (for example with policy `lru`) and
+   the workload generator as shown above, so that the service writes its JSONL log. The
+   current model was trained on a 60,000-request run with bursts enabled
+   (`--enable-burst`, seed 142); `docs/experiment-log.md` (Experiment 2) has the details.
+2. **Build features, labels and the time split** from `data-pipeline/`:
+
+   ```sh
+   cd data-pipeline
+   python pipeline.py
+   ```
+
+   This chains `build_dataset.py`, `labeling.py` and `time_split.py` with their default
+   paths under `data/`. Each stage can also be run on its own, which helps if a stage
+   needs a different Python environment. The training script expects
+   `data/datasets/train.parquet` and `data/datasets/test.parquet`.
+3. **Train the model** from `ml-service/model/`:
+
+   ```sh
+   cd ml-service/model
+   python train.py
+   ```
+
+   Defaults: validation fraction 0.15, learning rate 0.05, 15 leaves, 50 minimum child
+   samples, output `artifacts/model.txt` (see `python train.py --help`). The admission
+   threshold is chosen by simulated hit rate on the validation period.
+4. **Check inference parity** (single-request and batch scoring must agree):
+
+   ```sh
+   python check_inference.py
+   ```
+
+   The ML service reads the model from the `model_path` in `ml-service/config.yaml`.
+5. **For `evaluation/offline_compare.py`**, also create the media-size file once, with a
+   seeded MongoDB: `python evaluation/fetch_media_sizes.py` (needs `pymongo` and
+   `requests`; it writes `data/eval/media_sizes.json`).
+
 ### Offline comparison and latency campaigns
 
 ```sh
