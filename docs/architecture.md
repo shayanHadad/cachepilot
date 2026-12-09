@@ -2051,6 +2051,13 @@ miss.
 > 10-second rule and earlier than the 1-minute rule. The scope decision
 > stands: burst work stays on the separate branch.
 
+> **Update:** learned eviction (claim D) was also tested combined with a
+> frequency admission rule on the three synthetic regimes (see "Learned
+> Eviction Combined with an Admission Rule (Scratch Study)"): the bar was
+> missed in all three, so the claim stays supported only on real traces in
+> hit-rate simulation. It is not supported on the stationary workload, on two
+> drifting workloads, or with admission, and it is not in the service.
+
 ### Trade-offs / Limitations
 
 - The burst code, the burst metrics work and the viral-traffic questions
@@ -3548,6 +3555,11 @@ rule) is chosen per seed on the test period.
 - Raw output: `docs/raw-results/scratch-eviction-drift-result.txt` and
   `.json`. The run took about 8 minutes.
 
+> **Update:** the combination with an admission rule was then tested on new
+> seeds with a bar fixed beforehand (see "Learned Eviction Combined with an
+> Admission Rule (Scratch Study)"): not supported. The revisit condition about
+> combining eviction with admission below is therefore used up.
+
 ### Trade-offs / Limitations
 
 - The drift is constructed (a complete random replacement of the popularity
@@ -3562,3 +3574,92 @@ rule) is chosen per seed on the test period.
 - Revisit if eviction is combined with admission on new seeds with a bar fixed
   beforehand, or if a workload with scans or another kind of structure is
   available.
+
+---
+
+## Learned Eviction Combined with an Admission Rule (Scratch Study)
+
+### Problem
+
+The earlier eviction studies admitted every miss, and the learned policy could
+not beat the best simple policy, a frequency admission rule, on the synthetic
+workloads (stationary -0.35 points; drifting +0.01 and -0.93 points). Does a
+model that chooses the eviction victim add anything when the cache is also
+protected by an admission rule?
+
+### Decision
+
+Test a combined policy with the script `eviction_admission.py` (scratch, not
+committed, 8 tests in `test_eviction_admission.py`): a miss enters the cache
+only if its key had at least k requests in the last 6,000 requests (one minute
+at 100 per second), k tuned on the last 15% of the training period for "rule +
+LRU" (12 values, ties to the lowest); the victim is chosen by the learned
+model of `trace_eviction.py`, unchanged, trained on the evictions of "rule +
+LRU" in the training period. Controls: "rule + LRU" and "rule + sampled LRU"
+with the same k.
+
+- Workloads: the stationary workload and the two drifting workloads of the
+  regime study (Zipf 0.9, 5,000 posts, capacity 250, 60,000 requests), seeds
+  1301 to 1308 (not used before), first 60% training, hit rate on the last
+  40%; the best simple policy is chosen per seed on the test period (favors
+  the baselines).
+- Bar, fixed before the run and the same as for the earlier eviction studies,
+  per regime: combined minus best simple a mean of at least 1.8 points and
+  positive on at least 6 of 8 seeds; a regime in which a seed has too few
+  training samples (the cache is rarely full) counts as not met. Overall:
+  supported if all three regimes meet it, partial if one or two do, not
+  supported if none. Secondary, no bar: combined minus "rule + LRU".
+  Expectation written before: stationary missed, drifting the only chance,
+  about 15 to 20 percent for "supported" (a hypothesis).
+- Checks before the run: with k = 0 the pipeline reproduced
+  `trace_eviction.stage2` exactly (54.9125% on seed 1101), and the tests
+  compare the admission simulator with an independent list-based LRU.
+
+### Why
+
+| regime | k | training samples | combined minus best simple | seeds positive | combined minus rule + LRU | seeds positive |
+| ------ | - | ---------------- | -------------------------- | -------------- | ------------------------- | -------------- |
+| stationary | 5 or 6 | 0 on 6 seeds, 48 on one, 1,104 on one | +0.20 (one usable seed) | 1 of 1 | +0.20 | 1 of 1 |
+| drift every 10,000 | 2 | 57,920 to 61,376 | +0.36 (-0.23 to +0.85) | 7 of 8 | +1.01 (+0.46 to +1.38) | 8 of 8 |
+| drift every 20,000 | 4 or 5 | 3,456 to 7,360 | -1.21 (-1.61 to -0.42) | 0 of 8 | -1.00 | 0 of 8 |
+
+- Verdict by the bar: missed in all three regimes, **not supported**. The
+  confirmation was not run.
+- Stationary: the strict rule (k = 5 or 6) keeps the cache from filling, so
+  evictions are rare and the choice of victim hardly matters (a hypothesis, in
+  line with the ceiling calculation).
+- Drifting every 10,000 requests: the model adds about 1.01 points to "rule +
+  LRU" on all 8 seeds, and the sampled-LRU control equals "rule + LRU" within
+  0.08 points, so the gain comes from the model. But "rule + LRU" with k tuned
+  on the training period (k = 2) is below the best simple policy, chosen per
+  seed on the test period (rule k = 3 or the 10-second rule), so the lead over
+  the best simple policy is only +0.36 points, about 0.016 ms at a read of 4.5
+  ms (derived), below the parity limit of 0.02 ms.
+- Drifting every 20,000 requests: the model loses about 1.00 point against
+  "rule + LRU" on all 8 seeds; it was trained on only 3.5 to 7.4 thousand
+  samples. The cause was not examined (a hypothesis: few samples, and a change
+  of the ranking inside the training period).
+- Consequence: learned eviction stays a result of real traces in hit-rate
+  simulation; it was not reproduced on the stationary workload, on two
+  drifting workloads or with admission, and the cause of the lead on real
+  traces is not identified. Porting it to the Go service remains unjustified
+  (see "Porting Learned Eviction to the Go Service" in
+  `rejected-alternatives.md`).
+- The run took about 3 minutes (175 s). Raw output:
+  `docs/raw-results/scratch-eviction-admission-result.txt` and `.json`.
+
+### Trade-offs / Limitations
+
+- Synthetic workloads only, hit rate only, one capacity (250), objects not
+  bytes, no latency, no writes or TTL.
+- The admission rule of the combined policy has its k tuned on the training
+  period, while the best simple policy is chosen on the test period, which
+  favors the baselines; the second measure (against "rule + LRU" with the same
+  k) does not have that asymmetry.
+- The exploratory option on real trace samples was not run; those data were
+  used before and no unused cluster is left.
+- Seeds 1301 to 1308 are now used; a further attempt on them would be less
+  reliable. Not tried: a model trained on more samples (for example collected
+  without the admission rule), features that detect a change of the ranking.
+- Revisit if a workload with another kind of structure, or a reason for the
+  lead on real traces, is found.

@@ -1,0 +1,293 @@
+{
+  "seeds": [
+    1301,
+    1302,
+    1303,
+    1304,
+    1305,
+    1306,
+    1307,
+    1308
+  ],
+  "bar": {
+    "points": 1.8,
+    "min_positive": 6
+  },
+  "regimes": {
+    "stationary": {
+      "rows": [
+        {
+          "samples": 0,
+          "admit_k": 6,
+          "rule_lru": 0.5638333333333333,
+          "learned": null,
+          "seed": 1301,
+          "best_simple": "rule (k=5)",
+          "best_simple_rate": 0.5598333333333333
+        },
+        {
+          "samples": 0,
+          "admit_k": 6,
+          "rule_lru": 0.5552083333333333,
+          "learned": null,
+          "seed": 1302,
+          "best_simple": "rule (k=5)",
+          "best_simple_rate": 0.5532083333333333
+        },
+        {
+          "samples": 1104,
+          "admit_k": 5,
+          "rule_lru": 0.5565,
+          "iterations": 50,
+          "learned": 0.5585416666666667,
+          "sampled_lru": 0.5565,
+          "seed": 1303,
+          "best_simple": "rule (k=5)",
+          "best_simple_rate": 0.5565
+        },
+        {
+          "samples": 0,
+          "admit_k": 6,
+          "rule_lru": 0.557875,
+          "learned": null,
+          "seed": 1304,
+          "best_simple": "rule (k=6)",
+          "best_simple_rate": 0.557875
+        },
+        {
+          "samples": 48,
+          "admit_k": 6,
+          "rule_lru": 0.5557916666666667,
+          "learned": null,
+          "seed": 1305,
+          "best_simple": "rule (k=5)",
+          "best_simple_rate": 0.5511666666666667
+        },
+        {
+          "samples": 0,
+          "admit_k": 6,
+          "rule_lru": 0.5578333333333333,
+          "learned": null,
+          "seed": 1306,
+          "best_simple": "rule (k=5)",
+          "best_simple_rate": 0.555125
+        },
+        {
+          "samples": 0,
+          "admit_k": 6,
+          "rule_lru": 0.5588333333333333,
+          "learned": null,
+          "seed": 1307,
+          "best_simple": "rule (k=5)",
+          "best_simple_rate": 0.5555416666666667
+        },
+        {
+          "samples": 0,
+          "admit_k": 6,
+          "rule_lru": 0.565,
+          "learned": null,
+          "seed": 1308,
+          "best_simple": "rule (k=5)",
+          "best_simple_rate": 0.5602083333333333
+        }
+      ],
+      "complete": false,
+      "met": false,
+      "lead_mean": 0.20416666666667194,
+      "adds_mean": 0.20416666666667194
+    },
+    "drift10000": {
+      "rows": [
+        {
+          "samples": 59232,
+          "admit_k": 2,
+          "rule_lru": 0.49320833333333336,
+          "iterations": 36,
+          "learned": 0.5042916666666667,
+          "sampled_lru": 0.49295833333333333,
+          "seed": 1301,
+          "best_simple": "rule10 (k=1)",
+          "best_simple_rate": 0.5017083333333333
+        },
+        {
+          "samples": 58576,
+          "admit_k": 2,
+          "rule_lru": 0.4886666666666667,
+          "iterations": 57,
+          "learned": 0.5024583333333333,
+          "sampled_lru": 0.48891666666666667,
+          "seed": 1302,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.49441666666666667
+        },
+        {
+          "samples": 59648,
+          "admit_k": 2,
+          "rule_lru": 0.48891666666666667,
+          "iterations": 78,
+          "learned": 0.5007083333333333,
+          "sampled_lru": 0.48891666666666667,
+          "seed": 1303,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.49625
+        },
+        {
+          "samples": 57920,
+          "admit_k": 2,
+          "rule_lru": 0.48754166666666665,
+          "iterations": 75,
+          "learned": 0.49725,
+          "sampled_lru": 0.48754166666666665,
+          "seed": 1304,
+          "best_simple": "rule10 (k=1)",
+          "best_simple_rate": 0.4955833333333333
+        },
+        {
+          "samples": 61376,
+          "admit_k": 2,
+          "rule_lru": 0.48983333333333334,
+          "iterations": 68,
+          "learned": 0.5018333333333334,
+          "sampled_lru": 0.48991666666666667,
+          "seed": 1305,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.49333333333333335
+        },
+        {
+          "samples": 59712,
+          "admit_k": 2,
+          "rule_lru": 0.49370833333333336,
+          "iterations": 64,
+          "learned": 0.4995833333333333,
+          "sampled_lru": 0.49291666666666667,
+          "seed": 1306,
+          "best_simple": "rule10 (k=1)",
+          "best_simple_rate": 0.49945833333333334
+        },
+        {
+          "samples": 60496,
+          "admit_k": 2,
+          "rule_lru": 0.49283333333333335,
+          "iterations": 54,
+          "learned": 0.49745833333333334,
+          "sampled_lru": 0.49241666666666667,
+          "seed": 1307,
+          "best_simple": "rule10 (k=1)",
+          "best_simple_rate": 0.49975
+        },
+        {
+          "samples": 58960,
+          "admit_k": 2,
+          "rule_lru": 0.49516666666666664,
+          "iterations": 44,
+          "learned": 0.507,
+          "sampled_lru": 0.49516666666666664,
+          "seed": 1308,
+          "best_simple": "rule10 (k=1)",
+          "best_simple_rate": 0.5016666666666667
+        }
+      ],
+      "complete": true,
+      "met": false,
+      "lead_mean": 0.35520833333333307,
+      "adds_mean": 1.0088541666666666
+    },
+    "drift20000": {
+      "rows": [
+        {
+          "samples": 7360,
+          "admit_k": 4,
+          "rule_lru": 0.5209166666666667,
+          "iterations": 86,
+          "learned": 0.5125416666666667,
+          "sampled_lru": 0.521625,
+          "seed": 1301,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.5206666666666667
+        },
+        {
+          "samples": 6512,
+          "admit_k": 4,
+          "rule_lru": 0.5139583333333333,
+          "iterations": 87,
+          "learned": 0.5012916666666667,
+          "sampled_lru": 0.5135416666666667,
+          "seed": 1302,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.5156666666666667
+        },
+        {
+          "samples": 6560,
+          "admit_k": 4,
+          "rule_lru": 0.5162916666666667,
+          "iterations": 79,
+          "learned": 0.5092083333333334,
+          "sampled_lru": 0.517,
+          "seed": 1303,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.5192083333333334
+        },
+        {
+          "samples": 6848,
+          "admit_k": 4,
+          "rule_lru": 0.5140833333333333,
+          "iterations": 47,
+          "learned": 0.49783333333333335,
+          "sampled_lru": 0.5139583333333333,
+          "seed": 1304,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.5126666666666667
+        },
+        {
+          "samples": 3712,
+          "admit_k": 5,
+          "rule_lru": 0.5045,
+          "iterations": 143,
+          "learned": 0.4965,
+          "sampled_lru": 0.50425,
+          "seed": 1305,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.5125833333333333
+        },
+        {
+          "samples": 7024,
+          "admit_k": 4,
+          "rule_lru": 0.518875,
+          "iterations": 52,
+          "learned": 0.5047916666666666,
+          "sampled_lru": 0.5188333333333334,
+          "seed": 1306,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.5186666666666667
+        },
+        {
+          "samples": 3456,
+          "admit_k": 5,
+          "rule_lru": 0.5102083333333334,
+          "iterations": 145,
+          "learned": 0.5015,
+          "sampled_lru": 0.5097916666666666,
+          "seed": 1307,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.5171666666666667
+        },
+        {
+          "samples": 7312,
+          "admit_k": 4,
+          "rule_lru": 0.5202083333333334,
+          "iterations": 104,
+          "learned": 0.5157083333333333,
+          "sampled_lru": 0.520125,
+          "seed": 1308,
+          "best_simple": "rule (k=3)",
+          "best_simple_rate": 0.5199166666666667
+        }
+      ],
+      "complete": true,
+      "met": false,
+      "lead_mean": -1.2145833333333362,
+      "adds_mean": -0.995833333333334
+    }
+  },
+  "verdict": "not supported"
+}
