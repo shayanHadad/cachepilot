@@ -1,0 +1,419 @@
+{
+  "seeds": [
+    1201,
+    1202,
+    1203,
+    1204,
+    1205,
+    1206,
+    1207,
+    1208
+  ],
+  "params": {
+    "seeds": [
+      1201,
+      1202,
+      1203,
+      1204,
+      1205,
+      1206,
+      1207,
+      1208
+    ],
+    "requests": 60000,
+    "rps": 100.0,
+    "zipf": 0.9,
+    "posts": 5000,
+    "capacity": 250,
+    "skip_regression": false,
+    "out": "data/scratch_trace/eviction_drift_result.json"
+  },
+  "bars": {
+    "stage1": 3.0,
+    "stage2": 1.8,
+    "min_positive": 6
+  },
+  "regimes": {
+    "drift10000": {
+      "phase": 10000,
+      "stage1": {
+        "1201": {
+          "simple": {
+            "lru": 0.42895833333333333,
+            "lfu": 0.12533333333333332,
+            "rule (k=3)": 0.5024583333333333,
+            "rule10 (k=2)": 0.48825
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6357916666666666,
+          "belady_bypass": 0.6360416666666666,
+          "admission_oracle": 0.5444583333333334,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1202": {
+          "simple": {
+            "lru": 0.4207916666666667,
+            "lfu": 0.106,
+            "rule (k=3)": 0.493625,
+            "rule10 (k=1)": 0.4915
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.627875,
+          "belady_bypass": 0.6281666666666667,
+          "admission_oracle": 0.5335833333333333,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1203": {
+          "simple": {
+            "lru": 0.42804166666666665,
+            "lfu": 0.11391666666666667,
+            "rule (k=3)": 0.49604166666666666,
+            "rule10 (k=2)": 0.483
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6329583333333333,
+          "belady_bypass": 0.6332916666666667,
+          "admission_oracle": 0.54075,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1204": {
+          "simple": {
+            "lru": 0.43116666666666664,
+            "lfu": 0.11875,
+            "rule (k=3)": 0.50125,
+            "rule10 (k=2)": 0.48754166666666665
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6345416666666667,
+          "belady_bypass": 0.635,
+          "admission_oracle": 0.54375,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1205": {
+          "simple": {
+            "lru": 0.4332916666666667,
+            "lfu": 0.10866666666666666,
+            "rule (k=3)": 0.5014166666666666,
+            "rule10 (k=1)": 0.5047916666666666
+          },
+          "best_simple": "rule10 (k=1)",
+          "belady": 0.6377916666666666,
+          "belady_bypass": 0.6380416666666666,
+          "admission_oracle": 0.5465,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1206": {
+          "simple": {
+            "lru": 0.4227916666666667,
+            "lfu": 0.09741666666666667,
+            "rule (k=3)": 0.49375,
+            "rule10 (k=1)": 0.496875
+          },
+          "best_simple": "rule10 (k=1)",
+          "belady": 0.633125,
+          "belady_bypass": 0.6334583333333333,
+          "admission_oracle": 0.5370833333333334,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1207": {
+          "simple": {
+            "lru": 0.4322916666666667,
+            "lfu": 0.08120833333333333,
+            "rule (k=3)": 0.4974166666666667,
+            "rule10 (k=2)": 0.4834583333333333
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6354583333333333,
+          "belady_bypass": 0.6357083333333333,
+          "admission_oracle": 0.5437916666666667,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1208": {
+          "simple": {
+            "lru": 0.427875,
+            "lfu": 0.06220833333333333,
+            "rule (k=3)": 0.49566666666666664,
+            "rule10 (k=1)": 0.498375
+          },
+          "best_simple": "rule10 (k=1)",
+          "belady": 0.6340416666666666,
+          "belady_bypass": 0.6344166666666666,
+          "admission_oracle": 0.5412916666666666,
+          "capacity": 250,
+          "n": 60000
+        }
+      },
+      "stage1_mean_points": 13.509374999999999,
+      "stage1_met": true,
+      "stage2": {
+        "1201": {
+          "samples": 277984,
+          "cap": 5000,
+          "iterations": 84,
+          "learned": 0.500375,
+          "sampled_lru": 0.42816666666666664,
+          "lru": 0.42895833333333333
+        },
+        "1202": {
+          "samples": 282544,
+          "cap": 5000,
+          "iterations": 140,
+          "learned": 0.48570833333333335,
+          "sampled_lru": 0.42083333333333334,
+          "lru": 0.4207916666666667
+        },
+        "1203": {
+          "samples": 279440,
+          "cap": 5000,
+          "iterations": 77,
+          "learned": 0.4975,
+          "sampled_lru": 0.4275833333333333,
+          "lru": 0.42804166666666665
+        },
+        "1204": {
+          "samples": 281728,
+          "cap": 5000,
+          "iterations": 70,
+          "learned": 0.5045833333333334,
+          "sampled_lru": 0.43120833333333336,
+          "lru": 0.43116666666666664
+        },
+        "1205": {
+          "samples": 281936,
+          "cap": 5000,
+          "iterations": 72,
+          "learned": 0.5060833333333333,
+          "sampled_lru": 0.4337083333333333,
+          "lru": 0.4332916666666667
+        },
+        "1206": {
+          "samples": 284160,
+          "cap": 5000,
+          "iterations": 69,
+          "learned": 0.4985,
+          "sampled_lru": 0.4236666666666667,
+          "lru": 0.4227916666666667
+        },
+        "1207": {
+          "samples": 279904,
+          "cap": 5000,
+          "iterations": 64,
+          "learned": 0.5041666666666667,
+          "sampled_lru": 0.43204166666666666,
+          "lru": 0.4322916666666667
+        },
+        "1208": {
+          "samples": 280688,
+          "cap": 5000,
+          "iterations": 80,
+          "learned": 0.49495833333333333,
+          "sampled_lru": 0.42766666666666664,
+          "lru": 0.427875
+        }
+      },
+      "stage2_mean_points": 0.013020833333334675,
+      "stage2_positive": 5,
+      "stage2_vs_sampled_lru_mean": 7.087500000000001,
+      "stage2_met": false,
+      "stage2_complete": true
+    },
+    "drift20000": {
+      "phase": 20000,
+      "stage1": {
+        "1201": {
+          "simple": {
+            "lru": 0.43066666666666664,
+            "lfu": 0.14104166666666668,
+            "rule (k=3)": 0.524,
+            "rule10 (k=2)": 0.520875
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.63975,
+          "belady_bypass": 0.6400416666666666,
+          "admission_oracle": 0.5559583333333333,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1202": {
+          "simple": {
+            "lru": 0.42241666666666666,
+            "lfu": 0.12854166666666667,
+            "rule (k=3)": 0.513125,
+            "rule10 (k=1)": 0.5000833333333333
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6322916666666667,
+          "belady_bypass": 0.632625,
+          "admission_oracle": 0.5448333333333333,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1203": {
+          "simple": {
+            "lru": 0.42891666666666667,
+            "lfu": 0.09516666666666666,
+            "rule (k=3)": 0.517375,
+            "rule10 (k=1)": 0.50975
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6365833333333333,
+          "belady_bypass": 0.6370416666666666,
+          "admission_oracle": 0.5509166666666667,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1204": {
+          "simple": {
+            "lru": 0.43291666666666667,
+            "lfu": 0.15041666666666667,
+            "rule (k=3)": 0.5242916666666667,
+            "rule10 (k=2)": 0.520625
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.639,
+          "belady_bypass": 0.6393333333333333,
+          "admission_oracle": 0.5563333333333333,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1205": {
+          "simple": {
+            "lru": 0.43483333333333335,
+            "lfu": 0.17641666666666667,
+            "rule (k=3)": 0.522,
+            "rule10 (k=2)": 0.52075
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6431666666666667,
+          "belady_bypass": 0.6435,
+          "admission_oracle": 0.556375,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1206": {
+          "simple": {
+            "lru": 0.424375,
+            "lfu": 0.145625,
+            "rule (k=3)": 0.5185416666666667,
+            "rule10 (k=2)": 0.5180416666666666
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6380416666666666,
+          "belady_bypass": 0.6384166666666666,
+          "admission_oracle": 0.5489583333333333,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1207": {
+          "simple": {
+            "lru": 0.434125,
+            "lfu": 0.14516666666666667,
+            "rule (k=3)": 0.52075,
+            "rule10 (k=2)": 0.519625
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6405833333333333,
+          "belady_bypass": 0.6409583333333333,
+          "admission_oracle": 0.5548333333333333,
+          "capacity": 250,
+          "n": 60000
+        },
+        "1208": {
+          "simple": {
+            "lru": 0.42975,
+            "lfu": 0.1475,
+            "rule (k=3)": 0.5165833333333333,
+            "rule10 (k=1)": 0.507
+          },
+          "best_simple": "rule (k=3)",
+          "belady": 0.6393333333333333,
+          "belady_bypass": 0.6396666666666667,
+          "admission_oracle": 0.5509166666666667,
+          "capacity": 250,
+          "n": 60000
+        }
+      },
+      "stage1_mean_points": 11.901041666666664,
+      "stage1_met": true,
+      "stage2": {
+        "1201": {
+          "samples": 277024,
+          "cap": 5000,
+          "iterations": 94,
+          "learned": 0.514875,
+          "sampled_lru": 0.43104166666666666,
+          "lru": 0.43066666666666664
+        },
+        "1202": {
+          "samples": 281392,
+          "cap": 5000,
+          "iterations": 114,
+          "learned": 0.5032916666666667,
+          "sampled_lru": 0.42220833333333335,
+          "lru": 0.42241666666666666
+        },
+        "1203": {
+          "samples": 278480,
+          "cap": 5000,
+          "iterations": 97,
+          "learned": 0.513625,
+          "sampled_lru": 0.42883333333333334,
+          "lru": 0.42891666666666667
+        },
+        "1204": {
+          "samples": 280624,
+          "cap": 5000,
+          "iterations": 96,
+          "learned": 0.5034583333333333,
+          "sampled_lru": 0.43291666666666667,
+          "lru": 0.43291666666666667
+        },
+        "1205": {
+          "samples": 280768,
+          "cap": 5000,
+          "iterations": 85,
+          "learned": 0.5159166666666667,
+          "sampled_lru": 0.4345833333333333,
+          "lru": 0.43483333333333335
+        },
+        "1206": {
+          "samples": 283152,
+          "cap": 5000,
+          "iterations": 92,
+          "learned": 0.5059166666666667,
+          "sampled_lru": 0.4250833333333333,
+          "lru": 0.424375
+        },
+        "1207": {
+          "samples": 278720,
+          "cap": 5000,
+          "iterations": 95,
+          "learned": 0.515875,
+          "sampled_lru": 0.4344166666666667,
+          "lru": 0.434125
+        },
+        "1208": {
+          "samples": 279600,
+          "cap": 5000,
+          "iterations": 103,
+          "learned": 0.509625,
+          "sampled_lru": 0.42970833333333336,
+          "lru": 0.42975
+        }
+      },
+      "stage2_mean_points": -0.9260416666666688,
+      "stage2_positive": 0,
+      "stage2_vs_sampled_lru_mean": 8.047395833333333,
+      "stage2_met": false,
+      "stage2_complete": true
+    }
+  },
+  "verdict": "not supported on the drifting workloads"
+}

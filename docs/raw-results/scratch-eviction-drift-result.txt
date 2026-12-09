@@ -1,0 +1,59 @@
+seeds [1201, 1202, 1203, 1204, 1205, 1206, 1207, 1208] phases (10000, 20000) requests 60000 rps 100.0 zipf 0.9 posts 5000 capacity 250
+bars per regime: stage 1 >= 3.0 points; stage 2 >= 1.8 points and positive on >= 6 of 8 seeds
+
+--- regression check: stationary workload (trace_eviction_synth.py ranges) ---
+  seed 1101: stage 1 +8.70 (expected +7.93 to +8.83), stage 2 -0.28 (expected -0.67 to -0.25) -> ok [37s]
+  seed 1102: stage 1 +7.93 (expected +7.93 to +8.83), stage 2 -0.67 (expected -0.67 to -0.25) -> ok [66s]
+
+=== regime drift10000: the popularity ranking changes every 10,000 requests ===
+  drift check, seed 1201: 17 of the 250 most requested keys of phase 1 are also in the top 250 of phase 2 (by chance about 13; stop above 125)
+  --- stage 1: Belady against the best simple policy (points on the test period) ---
+    seed 1201: best simple rule (k=3) 50.25%, Belady 63.58% (+13.33), admission oracle 54.45% (+4.20) [67s]
+    seed 1202: best simple rule (k=3) 49.36%, Belady 62.79% (+13.42), admission oracle 53.36% (+4.00) [68s]
+    seed 1203: best simple rule (k=3) 49.60%, Belady 63.30% (+13.69), admission oracle 54.07% (+4.47) [69s]
+    seed 1204: best simple rule (k=3) 50.12%, Belady 63.45% (+13.33), admission oracle 54.37% (+4.25) [69s]
+    seed 1205: best simple rule10 (k=1) 50.48%, Belady 63.78% (+13.30), admission oracle 54.65% (+4.17) [70s]
+    seed 1206: best simple rule10 (k=1) 49.69%, Belady 63.31% (+13.63), admission oracle 53.71% (+4.02) [71s]
+    seed 1207: best simple rule (k=3) 49.74%, Belady 63.55% (+13.80), admission oracle 54.38% (+4.64) [72s]
+    seed 1208: best simple rule10 (k=1) 49.84%, Belady 63.40% (+13.57), admission oracle 54.13% (+4.29) [73s]
+  Belady minus best simple: mean +13.51, min +13.30, max +13.80 -> stage 1 met
+  --- stage 2: learned eviction ---
+    seed 1201: samples 277,984; LRU 42.90%, sampled LRU 42.82%, learned 50.04%, best simple 50.25% (-0.21), Belady 63.58% [97s]
+    seed 1202: samples 282,544; LRU 42.08%, sampled LRU 42.08%, learned 48.57%, best simple 49.36% (-0.79), Belady 62.79% [127s]
+    seed 1203: samples 279,440; LRU 42.80%, sampled LRU 42.76%, learned 49.75%, best simple 49.60% (+0.15), Belady 63.30% [155s]
+    seed 1204: samples 281,728; LRU 43.12%, sampled LRU 43.12%, learned 50.46%, best simple 50.12% (+0.33), Belady 63.45% [176s]
+    seed 1205: samples 281,936; LRU 43.33%, sampled LRU 43.37%, learned 50.61%, best simple 50.48% (+0.13), Belady 63.78% [198s]
+    seed 1206: samples 284,160; LRU 42.28%, sampled LRU 42.37%, learned 49.85%, best simple 49.69% (+0.16), Belady 63.31% [218s]
+    seed 1207: samples 279,904; LRU 43.23%, sampled LRU 43.20%, learned 50.42%, best simple 49.74% (+0.67), Belady 63.55% [245s]
+    seed 1208: samples 280,688; LRU 42.79%, sampled LRU 42.77%, learned 49.50%, best simple 49.84% (-0.34), Belady 63.40% [272s]
+  learned minus best simple: mean +0.01, min -0.79, max +0.67, positive on 5 of 8 seeds
+  learned minus sampled LRU: mean +7.09
+  stage 2 bar -> missed
+
+=== regime drift20000: the popularity ranking changes every 20,000 requests ===
+  drift check, seed 1201: 18 of the 250 most requested keys of phase 1 are also in the top 250 of phase 2 (by chance about 13; stop above 125)
+  --- stage 1: Belady against the best simple policy (points on the test period) ---
+    seed 1201: best simple rule (k=3) 52.40%, Belady 63.98% (+11.58), admission oracle 55.60% (+3.20) [273s]
+    seed 1202: best simple rule (k=3) 51.31%, Belady 63.23% (+11.92), admission oracle 54.48% (+3.17) [274s]
+    seed 1203: best simple rule (k=3) 51.74%, Belady 63.66% (+11.92), admission oracle 55.09% (+3.35) [275s]
+    seed 1204: best simple rule (k=3) 52.43%, Belady 63.90% (+11.47), admission oracle 55.63% (+3.20) [276s]
+    seed 1205: best simple rule (k=3) 52.20%, Belady 64.32% (+12.12), admission oracle 55.64% (+3.44) [277s]
+    seed 1206: best simple rule (k=3) 51.85%, Belady 63.80% (+11.95), admission oracle 54.90% (+3.04) [278s]
+    seed 1207: best simple rule (k=3) 52.08%, Belady 64.06% (+11.98), admission oracle 55.48% (+3.41) [279s]
+    seed 1208: best simple rule (k=3) 51.66%, Belady 63.93% (+12.28), admission oracle 55.09% (+3.43) [281s]
+  Belady minus best simple: mean +11.90, min +11.47, max +12.28 -> stage 1 met
+  --- stage 2: learned eviction ---
+    seed 1201: samples 277,024; LRU 43.07%, sampled LRU 43.10%, learned 51.49%, best simple 52.40% (-0.91), Belady 63.98% [302s]
+    seed 1202: samples 281,392; LRU 42.24%, sampled LRU 42.22%, learned 50.33%, best simple 51.31% (-0.98), Belady 63.23% [338s]
+    seed 1203: samples 278,480; LRU 42.89%, sampled LRU 42.88%, learned 51.36%, best simple 51.74% (-0.38), Belady 63.66% [368s]
+    seed 1204: samples 280,624; LRU 43.29%, sampled LRU 43.29%, learned 50.35%, best simple 52.43% (-2.08), Belady 63.90% [391s]
+    seed 1205: samples 280,768; LRU 43.48%, sampled LRU 43.46%, learned 51.59%, best simple 52.20% (-0.61), Belady 64.32% [419s]
+    seed 1206: samples 283,152; LRU 42.44%, sampled LRU 42.51%, learned 50.59%, best simple 51.85% (-1.26), Belady 63.80% [443s]
+    seed 1207: samples 278,720; LRU 43.41%, sampled LRU 43.44%, learned 51.59%, best simple 52.08% (-0.49), Belady 64.06% [471s]
+    seed 1208: samples 279,600; LRU 42.98%, sampled LRU 42.97%, learned 50.96%, best simple 51.66% (-0.70), Belady 63.93% [492s]
+  learned minus best simple: mean -0.93, min -2.08, max -0.38, positive on 0 of 8 seeds
+  learned minus sampled LRU: mean +8.05
+  stage 2 bar -> missed
+
+VERDICT: not supported on the drifting workloads (regimes meeting both bars: 0 of 2)
+saved data/scratch_trace/eviction_drift_result.json

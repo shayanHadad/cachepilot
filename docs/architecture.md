@@ -3118,6 +3118,15 @@ from a small gap).
   the most frequent keys; the model learns this from the access history and
   reaches the level of the rule, but there is nothing more to learn.
 
+> **Update:** the same stage 1 and stage 2 code was run on two drifting
+> synthetic workloads (the popularity ranking is replaced every 10,000 or
+> every 20,000 requests; see "Learned Eviction on Drifting Workloads (Scratch
+> Study)"). Stage 1 was met (+13.51 and +11.90 points), stage 2 was missed:
+> learned minus best simple +0.01 points (positive on 5 of 8 seeds) and -0.93
+> points (0 of 8). The conclusion of this entry stands: porting learned
+> eviction to the Go service is not justified on the project's synthetic
+> workloads.
+
 ### Trade-offs / Limitations
 
 - Scratch study; the best simple policy is chosen per seed on the test period
@@ -3468,3 +3477,88 @@ does not predict a burst; the question is how fast it reacts.
 - Revisit if the viral-traffic work on the separate branch produces a workload
   with a ramp-up before the peak, where a forward-looking feature could
   matter.
+
+---
+
+## Learned Eviction on Drifting Workloads (Scratch Study)
+
+### Problem
+
+Learned eviction was ahead of the best simple policy on real traces (+2.7 to
++6.2 points) but not on the stationary synthetic workload (-0.35 points). Is
+the lead a matter of temporal structure? The regime study built two drifting
+workloads in which an admission oracle had 3.4 to 3.9 points of room and LFU
+collapsed, so they are the natural place to look.
+
+### Decision
+
+Run the stage 1 and stage 2 code of `trace_eviction.py`, unchanged, on the two
+drifting workloads of `regime_ceiling.py` (Zipf 0.9, 5,000 posts, capacity
+250, 60,000 requests at 100 per second; the mapping from popularity rank to
+post is replaced by a fresh random one every 10,000 or every 20,000 requests),
+seeds 1201 to 1208, with the script `eviction_drift.py` (scratch, not
+committed, 6 tests in `test_eviction_drift.py`). Every miss is admitted; the
+first 60% of the requests is the training period, which covers 3.6 and 1.8
+phases; the best simple policy (LRU, LFU, the 1-minute rule, the 10-second
+rule) is chosen per seed on the test period.
+
+- Bars, the same as for the stationary workload and fixed before the run, for
+  each regime: stage 1 (Belady minus best simple) a mean of at least 3.0
+  points; stage 2 (learned minus best simple) a mean of at least 1.8 points
+  and positive on at least 6 of 8 seeds. Overall: supported if both regimes
+  meet both bars, partial if one does, not supported otherwise; no
+  confirmation if the bars are missed. Expectation written before: stage 1 met
+  by a wide margin, stage 2 met with a probability of about 40 to 50 percent
+  (a hypothesis).
+- Checks before the drift runs: on the stationary workload, seeds 1101 and
+  1102 gave stage 1 +8.70 and +7.93 and stage 2 -0.28 and -0.67, inside the
+  ranges recorded for that workload; and in the drift workload of the first
+  seed 17 (and 18) of the 250 most requested keys of the first phase were also
+  among the top 250 of the second phase (about 13 by chance), so the ranking
+  did change.
+
+### Why
+
+| regime | best simple policy | Belady minus best simple | learned minus best simple | per seed | seeds positive | learned minus sampled LRU |
+| ------ | ------------------ | ------------------------ | ------------------------- | -------- | -------------- | ------------------------- |
+| drift every 10,000 | rule k = 3 (5 seeds), rule10 k = 1 (3 seeds) | +13.51 (+13.30 to +13.80) | +0.01 | -0.79 to +0.67 | 5 of 8 | +7.09 |
+| drift every 20,000 | rule k = 3 (8 seeds) | +11.90 (+11.47 to +12.28) | -0.93 | -2.08 to -0.38 | 0 of 8 | +8.05 |
+
+- Verdict by the bars: stage 1 met in both regimes, stage 2 missed in both, so
+  the lead is **not supported on the drifting workloads**. The confirmation
+  was not run.
+- The learned policy is far above LRU (about 48.6% to 51.6% against about 42%
+  to 43.5%) and the sampled LRU control equals LRU within 0.1 points, so the
+  model learns something; it does not beat the best simple policy, which is a
+  frequency admission rule. The oracle for admission had +3.0 to +4.6 points
+  of room on these seeds (+3.04 to +4.64).
+- Compared with the stationary workload (-0.35, 0 of 8 seeds), the result is
+  slightly better with the shorter phase (+0.01, 5 of 8) and worse with the
+  longer one (-0.93, 0 of 8): no consistent gain from drift. The lead on real
+  traces is not reproduced by this kind of ranking drift; its cause was not
+  identified.
+- A hypothesis, not tested: the study admits every miss, and the rule's
+  advantage is that it keeps one-time keys out of the cache, which an
+  eviction-only policy cannot do. Combining eviction with admission would test
+  it; seeds 1201 to 1208 are now used, so it needs new seeds and a bar fixed
+  beforehand.
+- Consequence: porting learned eviction to the Go service remains unjustified
+  (see "Porting Learned Eviction to the Go Service" in
+  `rejected-alternatives.md`).
+- Raw output: `docs/raw-results/scratch-eviction-drift-result.txt` and
+  `.json`. The run took about 8 minutes.
+
+### Trade-offs / Limitations
+
+- The drift is constructed (a complete random replacement of the popularity
+  ranking at fixed intervals, independent requests inside a phase), not a
+  model of viral traffic or of real access patterns.
+- Hit rate only, one capacity (250), objects not bytes, no latency, no writes
+  or TTL. The best simple policy is chosen per seed on the test period, which
+  favors the baselines; the sign is negative or zero on most seeds.
+- Not tried: features that detect a ranking change, training on the most
+  recent phase only, or a different training period; any further attempt on
+  seeds 1201 to 1208 would be less reliable.
+- Revisit if eviction is combined with admission on new seeds with a bar fixed
+  beforehand, or if a workload with scans or another kind of structure is
+  available.
