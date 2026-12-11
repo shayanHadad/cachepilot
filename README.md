@@ -114,21 +114,29 @@ Configuration environment variables include `CACHEPILOT_SERVER_PORT`,
 The trained model is not committed (`ml-service/model/artifacts/` is git-ignored), so
 policy `ml` needs one training pass first.
 
-1. **Record a raw request log.** Run the Go service (for example with policy `lru`) and
-   the workload generator as shown above, so that the service writes its JSONL log. The
-   current model was trained on a 60,000-request run with bursts enabled
-   (`--enable-burst`, seed 142); `docs/experiment-log.md` (Experiment 2) has the details.
+1. **Record a raw request log.** Seed MongoDB, start the Go service with policy
+   `lru`, and run the workload generator with `--output-root ../data/raw_logs` and
+   `--go-service-log-path` pointing at the service's log file (see above). The
+   generator copies the service log into `data/raw_logs/run_*/service.jsonl`, the
+   location `build_dataset.py` reads by default. The current model was trained on a
+   60,000-request run with bursts enabled (`--enable-burst`, seed 142);
+   `docs/experiment-log.md` (Experiment 2) has the details.
 2. **Build features, labels and the time split** from `data-pipeline/`:
 
    ```sh
    cd data-pipeline
-   python pipeline.py
+   python build_dataset.py --logs "../data/raw_logs/run_*/service.jsonl"
+   python labeling.py --capacity 250
+   python time_split.py
    ```
 
-   This chains `build_dataset.py`, `labeling.py` and `time_split.py` with their default
-   paths under `data/`. Each stage can also be run on its own, which helps if a stage
-   needs a different Python environment. The training script expects
-   `data/datasets/train.parquet` and `data/datasets/test.parquet`.
+   `build_dataset.py` reads `media_size_kb` from MongoDB, so it needs `pymongo` and
+   the seeded database; `labeling.py` and `time_split.py` need only pandas, numpy and
+   pyarrow. `pipeline.py` chains the three scripts with default paths under `data/`
+   and a single interpreter, so use it only when one environment has all the
+   dependencies. The outputs are `features.parquet`, `labeled.parquet`,
+   `train.parquet` and `test.parquet` in `data/datasets/`; `--capacity` must match the
+   cache capacity the model is trained for.
 3. **Train the model** from `ml-service/model/`:
 
    ```sh
